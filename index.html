@@ -250,7 +250,7 @@ const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replac
 const a1c=avg=>(avg+2.59)/1.59;
 
 let S={days:{},set:{low:4.8,high:8.9},loaded:false,remote:false};
-let cur=today(),view='day',period=90,db=null,downloads=null;
+let cur=today(),view='day',period=90,PF=null,PT=null,db=null,downloads=null;
 
 /* ---------- storage ---------- */
 const LS='glucosaur.v1';
@@ -371,7 +371,7 @@ function logView(){
     <div class="dm">${meta}</div></li>`}).join('')}</ul>`;
 }
 
-function periodDays(){const from=period?addDays(today(),-(period-1)):'0000';return sortedDates().filter(k=>k>=from&&k<=today())}
+function periodDays(){if(period===-1){const a=PF||'0000',b=PT||'9999';return sortedDates().filter(k=>k>=(a<b?a:b)&&k<=(a<b?b:a))}const from=addDays(today(),-(period-1));return sortedDates().filter(k=>k>=from&&k<=today())}
 function statsView(){
   const ks=periodDays();const all=ks.flatMap(k=>S.days[k].entries);const st=stats(all);const n=ks.length||1;
   const bgs=all.map(e=>e.bg).filter(v=>v!=null);
@@ -380,11 +380,11 @@ function statsView(){
   const avgOf=f=>full.length?full.reduce((a,k)=>a+stats(S.days[k].entries)[f],0)/full.length:null;
   const avgPos=f=>{const v=ks.map(k=>stats(S.days[k].entries)[f]).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   const steps=ks.map(k=>S.days[k].steps).filter(v=>v!=null);
-  let h=`<h1>Графики</h1><div class="seg">${[[14,'14 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']].map(([p,l])=>`<button data-p="${p}" class="${p===period?'on':''}">${l}</button>`).join('')}</div>`;
+  let h=`<h1>Графики</h1><div class="seg">${[[7,'7 дней'],[30,'30 дней'],[90,'90 дней'],[-1,'Свой']].map(([p,l])=>`<button data-p="${p}" class="${p===period?'on':''}">${l}</button>`).join('')}</div>`;
+  if(period===-1)h+=`<div class="fg" style="margin-top:10px"><label class="f"><span>С</span><input type="date" id="pf" value="${esc(PF||'')}"></label><label class="f"><span>По</span><input type="date" id="pt" value="${esc(PT||'')}"></label></div>`;
   if(!bgs.length)return h+`<div class="card empty"><b>Нет замеров за этот период</b>Выбери период побольше.</div>`;
-  h+=`<div class="card"><div class="muted">Гликированный гемоглобин, примерно (ADAG)</div><div class="a1c"><span class="tile" style="background:none;padding:0"><span class="v" style="font-size:52px">${fmtNum(a1c(st.avg))}%</span></span><span class="muted">соответствует среднему сахару <b style="color:var(--ink)">${fmtNum(st.avg)} ммоль/л</b></span></div>
-    <div class="hint">${bgs.length} замеров за ${ks.length} дн. Формула: HbA1c = (средний сахар + 2,59) / 1,59.</div></div>`;
-  h+=`<h2>Сахар по дням</h2><div class="leg muted"><span><i style="background:var(--gr)"></i>среднее за день</span><span>серая полоса — от минимума до максимума</span></div><div class="fig" id="trend" style="height:200px"></div>`;
+  h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-weight:700;font-size:17px">Гликированный гемоглобин</span><b style="font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap">${fmtNum(a1c(st.avg))}%</b></div>`;
+  h+=`<h2>Сахар по дням</h2><div class="leg muted"><span><i style="background:var(--gr)"></i>среднее за день</span></div><div class="fig" id="trend" style="height:200px"></div>`;
   h+=`<h2>Инсулин по дням</h2><div class="leg muted"><span><i style="background:var(--nr)"></i>Новорапид на еду</span><span><i style="background:var(--cor)"></i>коррекция</span><span><i style="background:var(--lev)"></i>Левемир</span></div><div class="fig" id="ins" style="height:200px"></div>`;
   h+=`<div class="card"><div class="row" style="font-weight:700;color:var(--ink)"><span style="color:var(--ink)">Время в диапазоне ${fmtNum(S.set.low)}–${fmtNum(S.set.high)}</span><b style="color:var(--gr)">${fmtNum(pi,0)}%</b></div>
     <div class="tir"><div style="width:${pl}%;background:var(--lo)"></div><div style="width:${pi}%;background:var(--gr)"></div><div style="width:${ph}%;background:var(--hi)"></div></div>
@@ -406,13 +406,12 @@ function drawTrend(){
     const W=s.clientWidth,H=s.clientHeight,L=30,R=10,T=14,B=24;if(W<60||H<60)return;
     const t0=dObj(ks[0]).getTime(),t1=Math.max(dObj(ks[ks.length-1]).getTime(),t0+864e5);
     const sts=ks.map(k=>({k,s:stats(S.days[k].entries)}));
-    const ymax=Math.max(14,...sts.map(o=>o.s.max+1)),ymin=2;
+    const ymax=Math.max(14,...sts.map(o=>o.s.avg+1)),ymin=2;
     const X=k=>L+(W-L-R)*(dObj(k).getTime()-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
     let g=`<rect x="${L}" y="${Y(S.set.high)}" width="${W-L-R}" height="${Y(S.set.low)-Y(S.set.high)}" fill="var(--grs)" rx="4"/>`;
     for(const v of [4,8,12,16,20].filter(v=>v<=ymax))g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)" stroke-dasharray="2 4"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
     const labs=[ks[0],ks[Math.floor(ks.length/2)],ks[ks.length-1]].filter((v,i,a)=>a.indexOf(v)===i).filter((k,i,a)=>i!==1||a.length<3||(X(k)-X(a[0])>70&&X(a[2])-X(k)>70));
     labs.forEach((k,i)=>{const d=dObj(k);g+=`<text x="${X(k)}" y="${H-4}" text-anchor="${labs.length>1&&i===0?'start':i===labs.length-1&&labs.length>1?'end':'middle'}">${d.getDate()} ${MONS[d.getMonth()]}</text>`});
-    for(const o of sts)g+=`<line x1="${X(o.k)}" x2="${X(o.k)}" y1="${Y(o.s.min)}" y2="${Y(o.s.max)}" stroke="var(--mu)" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
     g+=`<path d="${sts.map((o,i)=>(i?'L':'M')+X(o.k).toFixed(1)+' '+Y(o.s.avg).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.5"/>`;
     for(const o of sts)g+=`<circle cx="${X(o.k)}" cy="${Y(o.s.avg)}" r="4" fill="${col(o.s.avg)}" stroke="var(--bg)" stroke-width="1.5"/>`;
     s.innerHTML=`<svg role="img" aria-label="Средний сахар по дням">${g}</svg>`;
@@ -454,7 +453,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301346. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301348. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -769,6 +768,7 @@ async function saveFile(name,data,type){
 function doBackup(){saveFile(`glucosaur_backup_${today()}.json`,JSON.stringify({app:'glucosaur',version:1,saved:new Date().toISOString(),set:S.set,days:S.days}),'application/json')}
 
 /* ---------- events ---------- */
+document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='pf'||id==='pt'){if(id==='pf')PF=ev.target.value||null;else PT=ev.target.value||null;const y=scrollY;render();scrollTo(0,y)}});
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak,[data-rp],#rp-view,#rp-xlsx,#rp-close,#rp-print,#co-save,#v-parse');if(!t)return;
   if(t.dataset.go){cur=addDays(cur,+t.dataset.go);render()}
@@ -776,7 +776,7 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.open){cur=t.dataset.open;view='day';location.hash='day';render();scrollTo(0,0)}
   else if(t.dataset.e){openEntry(cur,t.dataset.e)}
   else if(t.hasAttribute('data-act'))openActivity();
-  else if(t.dataset.p!=null){period=+t.dataset.p;render()}
+  else if(t.dataset.p!=null){period=+t.dataset.p;if(period===-1&&!PF){const ds=sortedDates();PT=ds[ds.length-1]||today();PF=addDays(PT,-29)}render()}
   else if(t.hasAttribute('data-close'))closeSheet();
   else if(t.id==='s-save'){const lo=num($('#s-low').value),hi=num($('#s-high').value);if(lo&&hi&&lo<hi){S.set={...S.set,low:lo,high:hi};saveSet();toast('Диапазон сохранён')}else toast('Проверь значения')}
   else if(t.id==='exp')doExport();
