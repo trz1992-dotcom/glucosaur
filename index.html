@@ -342,11 +342,13 @@ function drawDay(){
   const s=$('#dayfig');if(!s)return;
   const draw=()=>{
     const day=S.days[cur];if(!day)return;
-    const W=s.clientWidth,H=s.clientHeight,L=30,R=8,T=12,B=46;if(W<60||H<60)return;
+    const W=s.clientWidth,H=s.clientHeight,L=30,R=8,T=12;if(W<60||H<60)return;
     const pts=day.entries.filter(e=>e.t).map(e=>{const[h,m]=e.t.split(':').map(Number);return{x:h+m/60,e}});
+    const X=x=>L+(W-L-R)*x/24;
+    const B=24;
     const bgp=pts.filter(p=>p.e.bg!=null);
     const ymax=Math.max(14,...bgp.map(p=>p.e.bg+1)),ymin=2;
-    const X=x=>L+(W-L-R)*x/24,Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
+    const Y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
     let g=`<rect x="${L}" y="${Y(S.set.high)}" width="${W-L-R}" height="${Y(S.set.low)-Y(S.set.high)}" fill="var(--grs)" rx="4"/>`;
     for(const v of [4,8,12,16,20].filter(v=>v<=ymax))g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)" stroke-dasharray="2 4"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
     const step=W<420?6:3;for(let x=0;x<=24;x+=step)g+=`<text x="${X(x)}" y="${H-4}" text-anchor="${x===0?'start':x===24?'end':'middle'}">${pad(x%24)}:00</text>`;
@@ -354,10 +356,6 @@ function drawDay(){
     const st=stats(day.entries);
     for(const p of bgp){g+=`<circle cx="${X(p.x)}" cy="${Y(p.e.bg)}" r="5.5" fill="${col(p.e.bg)}" stroke="var(--bg)" stroke-width="2"/>`;
       if(p.e.bg===st.max||p.e.bg===st.min)g+=`<text x="${Math.min(W-R-14,Math.max(L+14,X(p.x)))}" y="${p.e.bg===st.max?Y(p.e.bg)-10:Y(p.e.bg)+18}" text-anchor="middle" style="fill:${col(p.e.bg)};font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmtNum(p.e.bg)}</text>`}
-    const by=H-B+8,maxU=Math.max(10,...pts.map(p=>Math.max((p.e.nrFood||0)+(p.e.nrCorr||0),p.e.levM||0,p.e.levE||0)));
-    for(const p of pts){const nr=(p.e.nrFood||0)+(p.e.nrCorr||0),lv=(p.e.levM||0)+(p.e.levE||0);
-      if(nr)g+=`<rect x="${X(p.x)-2}" y="${by}" width="4" height="${Math.max(3,18*nr/maxU)}" rx="2" fill="var(--nr)"/>`;
-      if(lv)g+=`<rect x="${X(p.x)+3}" y="${by}" width="4" height="${Math.max(3,18*lv/maxU)}" rx="2" fill="var(--lev)"/>`;}
     s.innerHTML=`<svg role="img" aria-label="Сахар за день">${g}</svg>`;
   };
   draw();new ResizeObserver(draw).observe(s);
@@ -456,7 +454,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301309. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301346. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
