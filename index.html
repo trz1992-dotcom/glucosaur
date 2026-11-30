@@ -456,7 +456,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301309. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -802,7 +802,8 @@ function pickDay(){if(!S.days[cur]){const last=sortedDates().pop();if(last&&cur=
 route();
 lsLoad();S.loaded=true;syncNote('');pickDay();render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}));
+  let reloaded=false;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!$('#layer').innerHTML){reloaded=true;location.reload()}})}
 }
 </script>
 
