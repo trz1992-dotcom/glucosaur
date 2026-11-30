@@ -101,9 +101,10 @@ nav a.on{color:var(--pu)}
 .tir{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 8px;background:var(--sf2)}
 .tir div{height:100%}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}.leg i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;background:var(--sf);margin-top:8px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;background:var(--lime);color:#1c1530;margin-top:8px;text-align:center}
 .btn.pri{background:var(--pu);color:#fff}
-.btn.del{color:var(--lo)}
+.btn.del{color:var(--lo);background:var(--sf)}
+.cblk{border-radius:18px;padding:12px 14px;margin-top:10px}.cblk h4{margin:0;font-size:15px}.cblk .cs{font-size:12px;opacity:.8}.ctiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ctile{border-radius:14px;padding:8px 12px;display:block;background:rgba(255,255,255,.16)}.cblk.l .ctile{background:rgba(255,255,255,.45)}.ctile span{display:block;font-size:13px;font-weight:600;opacity:.85}.ctile input{width:100%;border:0;background:transparent;font:inherit;font-size:34px;font-weight:800;color:inherit;padding:2px 0 0;outline:none}.ctile input::placeholder{color:inherit;opacity:.45}.cblk.p{background:var(--pu);color:#fff}.cblk.l{background:var(--lime);color:#1c1530}.cdline{margin-top:10px;font-size:13px;color:var(--mu)}
 .muted{color:var(--mu);font-size:14px}
 .back{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:9}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
@@ -438,7 +439,7 @@ function moreView(){
   return `<h1>Ещё</h1>
   <div class="card"><div style="font-weight:700">Целевой диапазон</div>
     <div class="fg" style="margin-top:8px"><label class="f"><span>Гипо ниже, ммоль/л</span><input id="s-low" inputmode="decimal" value="${fmtNum(S.set.low)}"></label><label class="f"><span>Верх цели, ммоль/л</span><input id="s-high" inputmode="decimal" value="${fmtNum(S.set.high)}"></label></div>
-    <button class="btn" id="s-save">Сохранить диапазон</button></div>
+    <button class="btn pri" id="s-save">Сохранить диапазон</button></div>
   ${coefCard()}
   ${reportCard()}
   <div class="card"><div style="font-weight:700">Данные</div><div class="muted">${Object.keys(S.days).length} дней, ${nE} записей · хранятся только на этом телефоне</div>
@@ -447,7 +448,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301355. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301357. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -598,10 +599,14 @@ function diaryRatios(from0,to0){
   const o={};for(const b in acc)o[b]={v:med(acc[b]),n:acc[b].length};return o;
 }
 function coefCard(){
-  const r=diaryRatios();
-  return `<div class="card" id="co"><div style="font-weight:700">Мои коэффициенты</div><div class="muted">Новорапид на 1 ХЕ по твоему дневнику</div>
-  <div class="cdiary">${BUCKETS.map(([k,l,h])=>`<div><span>${l}</span><b>${r[k]&&r[k].v!=null?fmtNum(r[k].v):'—'}</b><small>${r[k]&&r[k].n?r[k].n+' приём.':'нет данных'}</small></div>`).join('')}</div>
-  <div class="hint">Медиана по всем приёмам пищи с ХЕ и Новорапидом на еду. Утро до 11:00, день 11:00–17:00, вечер после 17:00.</div></div>`;
+  const r=diaryRatios(),c=CO();const v=x=>x!=null?fmtNum(x):'';
+  const dl=BUCKETS.filter(([k])=>r[k]&&r[k].v!=null).map(([k,l])=>`${l.toLowerCase()} ${fmtNum(r[k].v)}`).join(' · ');
+  return `<div class="card" id="co"><div style="font-weight:700">Мои коэффициенты</div>
+  <div class="cblk p"><h4>Потребность на 1 ХЕ</h4><div class="cs">ЕД Новорапида · утро до 14:00, вечер после</div>
+  <div class="ctiles"><label class="ctile"><span>Утро</span><input id="co-am" inputmode="decimal" placeholder="—" value="${v(c.am)}"></label><label class="ctile"><span>Вечер</span><input id="co-pm" inputmode="decimal" placeholder="—" value="${v(c.pm)}"></label></div></div>
+  <div class="cblk l"><h4>На сахар</h4><div class="cs">ЕД, чтобы снизить сахар на 1 ммоль/л</div>
+  <div class="ctiles" style="grid-template-columns:1fr"><label class="ctile"><span>ЕД на 1 ммоль/л</span><input id="co-mm" inputmode="decimal" placeholder="—" value="${v(c.mm)}"></label></div></div>
+  ${dl?`<div class="cdline">По дневнику, ЕД на 1 ХЕ: ${dl}</div>`:''}</div>`;
 }
 function coefHint(){}
 let vSteps=null;
@@ -695,7 +700,7 @@ function reportHTML(R){
   <div class="rnote">Разброс — насколько в среднем сахар отклоняется от своего среднего. Стабильность (CV) — тот же разброс в процентах от среднего: до 36% сахар считается стабильным. * Суточная доза — по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Левемир утро и вечер — среднее по дням, где записана эта доза.</div>
   <h2>Коэффициенты: Новорапид на 1 ХЕ</h2>${(()=>{const dr=diaryRatios(RP.from,RP.to);return `<table class="rtab rco"><thead><tr><th></th>${BUCKETS.map(([k,l,h])=>`<th>${l}<br><span style="font-weight:400">${h}</span></th>`).join('')}</tr></thead><tbody>
   <tr><td>Фактически по дневнику</td>${BUCKETS.map(([k])=>`<td>${dr[k]&&dr[k].v!=null?f(dr[k].v)+' ЕД/ХЕ':'—'}<br><span class="rnote">${dr[k]&&dr[k].n?dr[k].n+' приём. пищи':'нет данных'}</span></td>`).join('')}</tr></tbody></table>
-  <div class="rnote">Фактически: медиана Новорапида на еду, делённого на ХЕ, по приёмам пищи с углеводами за период.</div>`})()}
+  <div class="rnote">Фактически: медиана Новорапида на еду, делённого на ХЕ, по приёмам пищи с углеводами за период.${(()=>{const c=CO();const t=[c.am?`утро ${f(c.am)} ЕД на 1 ХЕ`:'',c.pm?`вечер ${f(c.pm)} ЕД на 1 ХЕ`:'',c.mm?`на сахар ${f(c.mm)} ЕД на 1 ммоль/л`:''].filter(Boolean);return t.length?`<br><b>Коэффициенты пациента:</b> ${t.join(', ')}.`:''})()}</div>`})()}
   <div class="rcharts"><div><h3>Сахар по дням: среднее и разброс</h3>${svgDaily(R,700,230)}</div><div><h3>Сахар по времени суток</h3>${svgHour(R,700,230)}<div class="rnote">Точки — все замеры, фиолетовая линия — среднее по 2-часовым интервалам.</div></div>
   <div><h3>Инсулин по дням</h3>${svgIns(R,700,200)}<div class="rleg"><span><i style="background:#7b3fe4"></i>Новорапид на еду</span><span><i style="background:#c8a9ff"></i>коррекция</span><span><i style="background:#2b2250"></i>Левемир</span></div></div></div>
   <h2>По дням</h2><table class="rtab"><thead><tr><th>Дата</th><th>Замеров</th><th>Средний</th><th>Мин</th><th>Макс</th><th>Гипо</th><th>НР еда</th><th>НР корр.</th><th>Лев. утро</th><th>Лев. вечер</th><th>Всего</th><th>Угл., г</th><th>ХЕ</th><th>Шаги</th></tr></thead><tbody>
@@ -717,7 +722,7 @@ async function reportXLSX(){
     ['Сахар крови','',''],['Средний, ммоль/л',r1(R.st.avg)],['Расчётный HbA1c (ADAG), %',R.st.avg!=null?r1(a1c(R.st.avg)):null],['Разброс сахара (SD), ± ммоль/л',r1(R.sd)],['Стабильность (CV), % (норма до 36%)',r1(R.cv)],['Минимум',r1(R.st.min)],['Максимум',r1(R.st.max)],
     ['Ниже цели, %',r1(R.pl)],['В цели, %',r1(R.pi)],['Выше цели, %',r1(R.ph)],['Гипо (замеров ниже порога)',R.lo],[],
     ['В среднем за сутки'],['Новорапид на еду, ЕД',r1(R.nrF)],['Новорапид коррекция, ЕД',r1(R.nrC)],['Новорапид всего, ЕД',r1(R.nr)],['Левемир утро, ЕД',r1(R.levM)],['Левемир вечер, ЕД',r1(R.levE)],['Суточная доза инсулина, ЕД*',r1(R.tot)],
-    ['Углеводы, г',r1(R.carbs)],['ХЕ',r1(R.xe)],['Шаги',R.steps!=null?Math.round(R.steps):null],[],['Коэффициенты: Новорапид на 1 ХЕ','По дневнику (медиана)','Приёмов пищи'],...(()=>{const dr=diaryRatios(RP.from,RP.to);return BUCKETS.map(([k,l,h])=>[`${l} (${h})`,dr[k]&&dr[k].v!=null?r1(dr[k].v):null,dr[k]?dr[k].n:0])})(),[],[`* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Левемир утро/вечер — среднее по дням с этой дозой.`],['HbA1c — оценка по формуле ADAG, не лабораторный результат. 1 ХЕ = 12 г углеводов.']];
+    ['Углеводы, г',r1(R.carbs)],['ХЕ',r1(R.xe)],['Шаги',R.steps!=null?Math.round(R.steps):null],[],['Коэффициенты: Новорапид на 1 ХЕ','По дневнику (медиана)','Приёмов пищи'],...(()=>{const dr=diaryRatios(RP.from,RP.to);return BUCKETS.map(([k,l,h])=>[`${l} (${h})`,dr[k]&&dr[k].v!=null?r1(dr[k].v):null,dr[k]?dr[k].n:0])})(),['Коэффициент пациента: ЕД на 1 ХЕ, утро (до 14:00)',CO().am||null],['Коэффициент пациента: ЕД на 1 ХЕ, вечер',CO().pm||null],['Коэффициент пациента: на сахар, ЕД на 1 ммоль/л',CO().mm||null],[],[`* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Левемир утро/вечер — среднее по дням с этой дозой.`],['HbA1c — оценка по формуле ADAG, не лабораторный результат. 1 ХЕ = 12 г углеводов.']];
   const days=[['Дата','Замеров','Средний','Мин','Макс','Гипо','НР на еду','НР коррекция','НР всего','Левемир утро','Левемир вечер','Всего инсулина','Углеводы, г','ХЕ','Шаги','Нагрузка']]
     .concat(R.rows.map(r=>[fd(r.k),r.s.n,r1(r.s.avg),r.s.min,r.s.max,r.s.hypo,r1(r.s.nrF),r1(r.s.nrC),r1(r.s.nr),r.s.levM||null,r.s.levE||null,r1(r.s.tot),r1(r.s.carbs),r1(r.s.xe),r.d.steps??null,r.d.activity||'']));
   const ents=[['Дата','Время','Сахар, ммоль/л','Еда','Углеводы, г','ХЕ','Новорапид на еду','Новорапид коррекция','Левемир утро','Левемир вечер','Комментарий']]
@@ -739,7 +744,7 @@ async function saveFile(name,data,type){
 function doBackup(){saveFile(`glucosaur_backup_${today()}.json`,JSON.stringify({app:'glucosaur',version:1,saved:new Date().toISOString(),set:S.set,days:S.days}),'application/json')}
 
 /* ---------- events ---------- */
-document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='pf'||id==='pt'){if(id==='pf')PF=ev.target.value||null;else PT=ev.target.value||null;const y=scrollY;render();scrollTo(0,y)}});
+document.addEventListener('change',ev=>{const id=ev.target.id;if(id==='co-am'||id==='co-pm'||id==='co-mm'){const v=num(ev.target.value);if(v!=null&&(v<=0||v>50))return toast('Проверь значение');const c={...(S.set.coef||{})};c[id.slice(3)]=v;const y=scrollY;S.set={...S.set,coef:c};saveSet();scrollTo(0,y);toast('Сохранено');return}if(id==='pf'||id==='pt'){if(id==='pf')PF=ev.target.value||null;else PT=ev.target.value||null;const y=scrollY;render();scrollTo(0,y)}});
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak,[data-rp],#rp-view,#rp-xlsx,#rp-close,#rp-print,#v-parse');if(!t)return;
   if(t.dataset.go){cur=addDays(cur,+t.dataset.go);render()}
