@@ -25,7 +25,7 @@
 --bg:light-dark(#ffffff,#100c18);--sf:light-dark(#f6f4fa,#1b1626);--sf2:light-dark(#ece8f5,#262035);
 --ink:light-dark(#1c1530,#f1edf8);--mu:light-dark(#6b6480,#a49cb8);--ln:light-dark(#e6e2ef,#2e2740);
 --pu:light-dark(#7b3fe4,#a983ff);--pus:light-dark(#efe7fd,#2b1f47);
---gr:light-dark(#5cb514,#b4f03c);--grs:light-dark(#eefbd8,#26381a);--lime:#b4f03c;
+--gr:#b4f03c;--grt:light-dark(#86c414,#b4f03c);--grs:light-dark(#eefbd8,#26381a);--lime:#b4f03c;
 --lo:light-dark(#e5484d,#ff7b7f);--los:light-dark(#fde4e4,#3d1a1c);
 --hi:light-dark(#d6336c,#ff6f9f);--his:light-dark(#fde3ec,#3d1726);
 --nr:light-dark(#7b3fe4,#a983ff);--cor:light-dark(#c8a9ff,#6c4bb3);--lev:light-dark(#2b2250,#e3d8ff)}
@@ -58,7 +58,7 @@ h1{font-size:34px;line-height:1.05;letter-spacing:-.025em;margin:8px 0 2px;font-
 .tile .v small{font-size:13px;font-weight:500;color:var(--mu);margin-left:2px}
 .big3 .tile .v small{display:block;margin:0;line-height:1.2}
 .okbar{height:6px;border-radius:3px;background:var(--sf2);margin-top:8px;overflow:hidden}.okbar i{display:block;height:100%;background:var(--lime);border-radius:3px}
-.okwrap{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.okwrap small{font-size:13px;font-weight:600;color:var(--gr)}
+.okwrap{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.okwrap small{font-size:13px;font-weight:600;color:var(--grt)}
 .okdino{width:52px;height:42px;margin-top:2px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .a1c{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -75,7 +75,7 @@ h2{font-size:20px;letter-spacing:-.01em;margin:26px 0 4px;font-weight:700}
 .ev .tm.no{color:var(--mu);font-weight:500;font-size:14px}
 .ev .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{font-weight:700;font-size:15px;padding:3px 10px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ok{background:var(--grs);color:var(--gr)}.low{background:var(--los);color:var(--lo)}.high{background:var(--his);color:var(--hi)}
+.ok{background:var(--grs);color:var(--grt)}.low{background:var(--los);color:var(--lo)}.high{background:var(--his);color:var(--hi)}
 .tag{font-size:13px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--sf);white-space:nowrap}
 .tag.nr{color:var(--nr)}.tag.lv{color:var(--lev)}
 .food{margin-top:4px;font-size:15px}
@@ -159,7 +159,7 @@ a.cstrip.empty{color:var(--pu);font-weight:600}
 .rpage th{background:#f6f4fa;font-weight:600;text-align:right;padding:4px 3px;border-bottom:1px solid #e6e2ef}.rpage th:first-child{text-align:left}
 .rpage td{padding:3px;border-bottom:1px solid #f0edf5;text-align:right;white-space:nowrap}.rpage td:first-child{text-align:left}
 .rpage td.tx{white-space:normal;text-align:left;min-width:90px}
-.rpage td.rok{color:#4a9a0c;font-weight:700}.rpage td.rhi{color:#d6336c;font-weight:700}.rpage td.rlo{color:#e5484d;font-weight:700}
+.rpage td.rok{color:#86c414;font-weight:700}.rpage td.rhi{color:#d6336c;font-weight:700}.rpage td.rlo{color:#e5484d;font-weight:700}
 .rtab,.rday table{display:block;overflow-x:auto}
 @media(min-width:640px){.rtab,.rday table{display:table}}
 body.rp-open{overflow:hidden}
@@ -275,7 +275,7 @@ function stats(entries){
   r.nr=r.nrF+r.nrC;r.lev=r.levM+r.levE;r.tot=r.nr+r.lev;r.xe=r.carbs/12;return r;
 }
 const cls=v=>v<S.set.low?'low':v>S.set.high?'high':'ok';
-const col=v=>v<S.set.low?'var(--lo)':v>S.set.high?'var(--hi)':'var(--gr)';
+const col=v=>v<S.set.low?'var(--lo)':v>S.set.high?'var(--hi)':'var(--gr)',colT=v=>v<S.set.low?'var(--lo)':v>S.set.high?'var(--hi)':'var(--grt)';
 const sortedDates=()=>Object.keys(S.days).sort();
 
 /* ---------- views ---------- */
@@ -328,7 +328,7 @@ function sugarTiles(entries,per='за день'){
   const bgs=entries.map(e=>e.bg).filter(v=>v!=null);const st=stats(entries);
   const ok=bgs.filter(v=>v>=S.set.low&&v<=S.set.high).length,n=bgs.length,hypo=bgs.filter(v=>v<S.set.low).length;
   const pct=n?ok/n*100:0;
-  return `<div class="big3"><div class="tile"><div class="l">Средний</div><div class="v" style="color:${st.avg==null?'inherit':col(st.avg)}">${fmtNum(st.avg)}<small>ммоль/л</small></div></div>
+  return `<div class="big3"><div class="tile"><div class="l">Средний</div><div class="v" style="color:${st.avg==null?'inherit':colT(st.avg)}">${fmtNum(st.avg)}<small>ммоль/л</small></div></div>
   <div class="tile"><div class="l">В норме</div><div class="v">${ok}<small>из ${n} замер${n%10===1&&n%100!==11?'а':'ов'}</small></div><div class="okbar"><i style="width:${pct}%"></i></div></div>
   <div class="tile"><div class="l">Гипо</div>${n&&!hypo?`<div class="okwrap">${DINO_OK}<small>Без гипо</small></div>`:`<div class="v">${hypo}<small>${n?per:''}</small></div>`}</div></div>`;
 }
@@ -355,7 +355,7 @@ function drawDay(){
     if(bgp.length>1)g+=`<path d="${bgp.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.e.bg).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`;
     const st=stats(day.entries);
     for(const p of bgp){g+=`<circle cx="${X(p.x)}" cy="${Y(p.e.bg)}" r="5.5" fill="${col(p.e.bg)}" stroke="var(--bg)" stroke-width="2"/>`;
-      if(p.e.bg===st.max||p.e.bg===st.min)g+=`<text x="${Math.min(W-R-14,Math.max(L+14,X(p.x)))}" y="${p.e.bg===st.max?Y(p.e.bg)-10:Y(p.e.bg)+18}" text-anchor="middle" style="fill:${col(p.e.bg)};font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmtNum(p.e.bg)}</text>`}
+      if(p.e.bg===st.max||p.e.bg===st.min)g+=`<text x="${Math.min(W-R-14,Math.max(L+14,X(p.x)))}" y="${p.e.bg===st.max?Y(p.e.bg)-10:Y(p.e.bg)+18}" text-anchor="middle" style="fill:${colT(p.e.bg)};font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmtNum(p.e.bg)}</text>`}
     s.innerHTML=`<svg role="img" aria-label="Сахар за день">${g}</svg>`;
   };
   draw();new ResizeObserver(draw).observe(s);
@@ -367,7 +367,7 @@ function logView(){
   return `<h1>Дневник</h1><div class="sub">${ds.length} дн. Нажми на день, чтобы открыть записи.</div><ul class="dl">${ds.map(k=>{const d=dObj(k),st=stats(S.days[k].entries);
     const meta=[st.n?`${st.n} ${st.n%10===1&&st.n%100!==11?'замер':st.n%10>=2&&st.n%10<=4&&(st.n%100<10||st.n%100>=20)?'замера':'замеров'}`:'без замеров',st.nr?`Новорапид ${fmtNum(st.nr)}`:'',st.lev?`Левемир ${fmtNum(st.lev)}`:''].filter(Boolean).join(' · ');
     return `<li class="dr" data-open="${esc(k)}"><div class="dd">${d.getDate()} ${MONS[d.getMonth()]}<span>${WD[d.getDay()]}${d.getFullYear()!==new Date().getFullYear()?', '+d.getFullYear():''}</span></div>
-    <div class="dn"><div><small>Средний сахар</small><b style="color:${st.avg!=null?col(st.avg):'var(--mu)'}">${fmtNum(st.avg)}</b></div><div><small>Инсулин за день</small><b>${st.tot?fmtNum(st.tot)+' ЕД':'—'}</b></div></div>
+    <div class="dn"><div><small>Средний сахар</small><b style="color:${st.avg!=null?colT(st.avg):'var(--mu)'}">${fmtNum(st.avg)}</b></div><div><small>Инсулин за день</small><b>${st.tot?fmtNum(st.tot)+' ЕД':'—'}</b></div></div>
     <div class="dm">${meta}</div></li>`}).join('')}</ul>`;
 }
 
@@ -386,17 +386,11 @@ function statsView(){
   h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-weight:700;font-size:17px">Гликированный гемоглобин</span><b style="font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap">${fmtNum(a1c(st.avg))}%</b></div>`;
   h+=`<h2>Сахар по дням</h2><div class="leg muted"><span><i style="background:var(--gr)"></i>среднее за день</span></div><div class="fig" id="trend" style="height:200px"></div>`;
   h+=`<h2>Инсулин по дням</h2><div class="leg muted"><span><i style="background:var(--nr)"></i>Новорапид на еду</span><span><i style="background:var(--cor)"></i>коррекция</span><span><i style="background:var(--lev)"></i>Левемир</span></div><div class="fig" id="ins" style="height:200px"></div>`;
-  h+=`<div class="card"><div class="row" style="font-weight:700;color:var(--ink)"><span style="color:var(--ink)">Время в диапазоне ${fmtNum(S.set.low)}–${fmtNum(S.set.high)}</span><b style="color:var(--gr)">${fmtNum(pi,0)}%</b></div>
-    <div class="tir"><div style="width:${pl}%;background:var(--lo)"></div><div style="width:${pi}%;background:var(--gr)"></div><div style="width:${ph}%;background:var(--hi)"></div></div>
-    <div class="leg"><span><i style="background:var(--lo)"></i>ниже ${fmtNum(pl,0)}% (${st.hypo})</span><span><i style="background:var(--gr)"></i>в цели ${fmtNum(pi,0)}%</span><span><i style="background:var(--hi)"></i>выше ${fmtNum(ph,0)}%</span></div></div>`;
   h+=sugarTiles(all,'за период');
+  const aNr=st.nr/n,aLev=avgPos('lev');
   h+=`<div class="card"><div style="font-weight:700">В среднем за день</div>
-    <div class="row"><span>Новорапид на еду</span><b>${fmtNum(st.nrF/n)} ЕД</b></div><div class="row"><span>Новорапид на коррекцию</span><b>${fmtNum(st.nrC/n)} ЕД</b></div>
-    <div class="row"><span>Левемир утро / вечер</span><b>${fmtNum(avgPos('levM'))} / ${fmtNum(avgPos('levE'))} ЕД</b></div>
-    <div class="row"><span>Углеводы</span><b>${fmtNum(st.carbs/n,0)} г · ${fmtNum(st.xe/n)} ХЕ</b></div>
-    <div class="row"><span>Шаги</span><b>${steps.length?Math.round(steps.reduce((a,b)=>a+b,0)/steps.length).toLocaleString('ru-RU'):'—'}</b></div>
-    <div class="row tot"><span style="color:var(--ink)">Всего инсулина*</span><b>${fmtNum(avgOf('tot'))} ЕД</b></div>
-    <div class="hint">* по дням, где записаны обе дозы Левемира (${full.length} из ${ks.length}). Левемир утро и вечер — среднее по дням, где записана эта доза.</div></div>`;
+    <div class="row"><span>Новорапид</span><b>${fmtNum(aNr)} ЕД</b></div><div class="row"><span>Левемир</span><b>${fmtNum(aLev)} ЕД</b></div>
+    <div class="row tot"><span style="color:var(--ink)">Всего инсулина</span><b>${fmtNum(aNr+(aLev||0))} ЕД</b></div></div>`;
   return h;
 }
 function drawTrend(){
@@ -453,7 +447,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301348. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301349. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -687,7 +681,7 @@ function svgDaily(R,W,H){
   lab.forEach((k,i)=>g+=`<text x="${X(k)}" y="${H-6}" text-anchor="${i===0?'start':i===lab.length-1?'end':'middle'}">${fds(k)}</text>`);
   for(const r of rows)g+=`<line x1="${X(r.k)}" x2="${X(r.k)}" y1="${Y(r.s.min)}" y2="${Y(r.s.max)}" stroke="#b9b3c9" stroke-width="3" stroke-linecap="round"/>`;
   g+=`<path d="${rows.map((r,i)=>(i?'L':'M')+X(r.k).toFixed(1)+' '+Y(r.s.avg).toFixed(1)).join('')}" fill="none" stroke="#1c1530" stroke-opacity=".5" stroke-width="1.5"/>`;
-  for(const r of rows)g+=`<circle cx="${X(r.k)}" cy="${Y(r.s.avg)}" r="3.5" fill="${r.s.avg<S.set.low?'#e5484d':r.s.avg>S.set.high?'#d6336c':'#5cb514'}"/>`;
+  for(const r of rows)g+=`<circle cx="${X(r.k)}" cy="${Y(r.s.avg)}" r="3.5" fill="${r.s.avg<S.set.low?'#e5484d':r.s.avg>S.set.high?'#d6336c':'#b4f03c'}"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
 }
 function svgHour(R,W,H){
@@ -696,7 +690,7 @@ function svgHour(R,W,H){
   let g=`<rect x="${L}" y="${Y(S.set.high)}" width="${W-L-Rr}" height="${Y(S.set.low)-Y(S.set.high)}" fill="#eefbd8"/>`;
   for(let v=4;v<=ymax;v+=4)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e2ef"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
   for(let x=0;x<=24;x+=3)g+=`<text x="${X(x)}" y="${H-6}" text-anchor="${x===0?'start':x===24?'end':'middle'}">${pad(x%24)}:00</text>`;
-  for(const p of pts)g+=`<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="3" fill="${p.v<S.set.low?'#e5484d':p.v>S.set.high?'#d6336c':'#5cb514'}" fill-opacity=".75"/>`;
+  for(const p of pts)g+=`<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="3" fill="${p.v<S.set.low?'#e5484d':p.v>S.set.high?'#d6336c':'#b4f03c'}" fill-opacity=".75"/>`;
   const bins=[];for(let h=0;h<24;h+=2){const v=pts.filter(p=>p.x>=h&&p.x<h+2).map(p=>p.v);if(v.length)bins.push({x:h+1,v:v.reduce((a,b)=>a+b,0)/v.length})}
   if(bins.length>1)g+=`<path d="${bins.map((b,i)=>(i?'L':'M')+X(b.x).toFixed(1)+' '+Y(b.v).toFixed(1)).join('')}" fill="none" stroke="#7b3fe4" stroke-width="2.5"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
