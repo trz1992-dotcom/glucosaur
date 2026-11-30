@@ -128,6 +128,18 @@ label.f:focus-within{box-shadow:inset 0 0 0 2px var(--pu)}
 .toast button{border:0;background:none;color:var(--lime);font-weight:700;cursor:pointer}
 .warn{background:var(--his);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:10px}
 @media(min-width:700px){h1{font-size:40px}.fig{height:240px}}
+a.cstrip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:16px;background:var(--pus);color:var(--ink);text-decoration:none;font-size:14px}
+a.cstrip .cl{font-weight:700;color:var(--pu)}
+a.cstrip .cv{display:flex;gap:12px;flex-wrap:wrap}
+a.cstrip .cv span{white-space:nowrap;color:var(--mu)}a.cstrip .cv b{color:var(--ink)}a.cstrip .cv .now{color:var(--pu);font-weight:600}
+a.cstrip.empty{color:var(--pu);font-weight:600}
+.cdiary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.cdiary div{background:var(--bg);border-radius:12px;padding:8px 10px}.cdiary span{display:block;font-size:12px;color:var(--mu)}.cdiary b{font-size:20px}.cdiary small{display:block;font-size:12px;color:var(--mu)}
+.chint{background:var(--pus);border-radius:14px;padding:10px 12px;margin-top:14px;font-size:14px}
+.voice{margin-top:12px;background:var(--pus);border-radius:16px;padding:8px}
+.voice label.f{background:var(--bg)}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:0 4px}
+.vok{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--grs);font-size:14px}
 #report{position:fixed;inset:0;z-index:20;background:#fff;color:#1c1530;overflow:auto;-webkit-overflow-scrolling:touch}
 .rtool{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.94);border-bottom:1px solid #e6e2ef;z-index:2}
 .rpage{max-width:800px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px;font-size:14px;line-height:1.4}
@@ -283,6 +295,7 @@ function dayView(){
   let h=`<div class="dnav"><button class="ib" data-go="-1" aria-label="Предыдущий день"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div style="flex:1"><div class="sub">${rel}${cur!==today()?' · <button class="chip" data-today>К сегодня</button>':''}</div><h1>${fmtLong(cur)}</h1></div>
   <button class="ib" data-go="1" aria-label="Следующий день"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+  h+=coefStrip();
   if(!entries.length){
     const last=sortedDates().filter(x=>x<cur).pop();
     h+=`<div class="card empty"><b>Записей пока нет</b>Нажми «+», чтобы добавить сахар, еду или инсулин.${last?`<div style="margin-top:12px"><button class="chip" data-open="${esc(last)}">Открыть ${fmtLong(last)}</button></div>`:''}</div>`;
@@ -363,6 +376,7 @@ function statsView(){
   const pl=bgs.filter(v=>v<S.set.low).length/(bgs.length||1)*100,ph=bgs.filter(v=>v>S.set.high).length/(bgs.length||1)*100,pi=bgs.length?100-pl-ph:0;
   const full=ks.filter(k=>{const s=stats(S.days[k].entries);return s.levM&&s.levE});
   const avgOf=f=>full.length?full.reduce((a,k)=>a+stats(S.days[k].entries)[f],0)/full.length:null;
+  const avgPos=f=>{const v=ks.map(k=>stats(S.days[k].entries)[f]).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   const steps=ks.map(k=>S.days[k].steps).filter(v=>v!=null);
   let h=`<h1>Графики</h1><div class="seg">${[[14,'14 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']].map(([p,l])=>`<button data-p="${p}" class="${p===period?'on':''}">${l}</button>`).join('')}</div>`;
   if(!bgs.length)return h+`<div class="card empty"><b>Нет замеров за этот период</b>Выбери период побольше.</div>`;
@@ -376,11 +390,11 @@ function statsView(){
   h+=`<div class="big3"><div class="tile"><div class="l">Средний</div><div class="v">${fmtNum(st.avg)}</div></div><div class="tile"><div class="l">Минимум</div><div class="v" style="color:${col(st.min)}">${fmtNum(st.min)}</div></div><div class="tile"><div class="l">Максимум</div><div class="v" style="color:${col(st.max)}">${fmtNum(st.max)}</div></div></div>`;
   h+=`<div class="card"><div style="font-weight:700">В среднем за день</div>
     <div class="row"><span>Новорапид на еду</span><b>${fmtNum(st.nrF/n)} ЕД</b></div><div class="row"><span>Новорапид на коррекцию</span><b>${fmtNum(st.nrC/n)} ЕД</b></div>
-    <div class="row"><span>Левемир утро / вечер*</span><b>${fmtNum(avgOf('levM'))} / ${fmtNum(avgOf('levE'))} ЕД</b></div>
+    <div class="row"><span>Левемир утро / вечер</span><b>${fmtNum(avgPos('levM'))} / ${fmtNum(avgPos('levE'))} ЕД</b></div>
     <div class="row"><span>Углеводы</span><b>${fmtNum(st.carbs/n,0)} г · ${fmtNum(st.xe/n)} ХЕ</b></div>
     <div class="row"><span>Шаги</span><b>${steps.length?Math.round(steps.reduce((a,b)=>a+b,0)/steps.length).toLocaleString('ru-RU'):'—'}</b></div>
     <div class="row tot"><span style="color:var(--ink)">Всего инсулина*</span><b>${fmtNum(avgOf('tot'))} ЕД</b></div>
-    <div class="hint">* только по дням, где записаны обе дозы Левемира (${full.length} из ${ks.length}).</div></div>`;
+    <div class="hint">* по дням, где записаны обе дозы Левемира (${full.length} из ${ks.length}). Левемир утро и вечер — среднее по дням, где записана эта доза.</div></div>`;
   return h;
 }
 function drawTrend(){
@@ -430,6 +444,7 @@ function moreView(){
   <div class="card"><div style="font-weight:700">Целевой диапазон</div>
     <div class="fg" style="margin-top:8px"><label class="f"><span>Гипо ниже, ммоль/л</span><input id="s-low" inputmode="decimal" value="${fmtNum(S.set.low)}"></label><label class="f"><span>Верх цели, ммоль/л</span><input id="s-high" inputmode="decimal" value="${fmtNum(S.set.high)}"></label></div>
     <button class="btn" id="s-save">Сохранить диапазон</button></div>
+  ${coefCard()}
   ${reportCard()}
   <div class="card"><div style="font-weight:700">Данные</div><div class="muted">${Object.keys(S.days).length} дней, ${nE} записей · хранятся только на этом телефоне</div>
     <label class="btn" for="imp" style="cursor:pointer">Загрузить дневник из файла</label><input type="file" id="imp" accept=".xlsx,.xls,.csv,.json,application/json" hidden>
@@ -448,27 +463,33 @@ function openEntry(date,id){
   const TAGS=['Гипо','Самочувствие','Стресс','Прогулка','Сон','Болезнь','Спорт'];
   $('#layer').innerHTML=`<div class="back" data-close></div><form class="sheet" id="ef"><div class="in"><div class="grab"></div>
   <div class="sh"><button type="button" class="lnk" data-close>Отмена</button><h3>${e?'Запись':'Новая запись'}</h3><button class="lnk" type="submit" style="font-weight:800">Готово</button></div>
+  ${e?'':`<div class="voice"><label class="f"><span>Надиктуй или напиши одной фразой</span><textarea id="f-voice" rows="2" placeholder="Съела 2 бутерброда, это 3 ХЕ, подколола 5 единиц новорапида, сахар 10"></textarea></label>
+   <div class="vrow"><span class="hint" style="margin:0">Нажми микрофон на клавиатуре айфона и говори</span><button type="button" class="chip" id="v-parse">Разобрать</button></div><div id="v-res"></div></div>`}
   <div class="fg" style="margin-top:10px"><label class="f"><span>Дата</span><input type="date" id="f-date" value="${esc(date)}" required></label><label class="f"><span>Время</span><input type="time" id="f-time" value="${esc(e?e.t:pad(now.getHours())+':'+pad(now.getMinutes()))}"></label></div>
   <fieldset><legend>Сахар крови</legend><label class="f"><span>ммоль/л</span><input id="f-bg" inputmode="decimal" placeholder="—" value="${v(e?.bg)}" style="font-size:28px;font-weight:800"></label></fieldset>
   <fieldset><legend>Еда</legend><label class="f"><span>Что и сколько съела</span><textarea id="f-food" rows="2" placeholder="Например: гречка 150 г, котлета">${esc(e?.food||'')}</textarea></label>
    <div class="fg" style="margin-top:8px"><label class="f"><span>Углеводы, г</span><input id="f-carbs" inputmode="decimal" value="${v(e?.carbs)}"></label><label class="f"><span>ХЕ (12 г = 1 ХЕ)</span><input id="f-xe" inputmode="decimal" value="${e?.carbs!=null?v(Math.round(e.carbs/12*100)/100):''}"></label></div></fieldset>
+  <div id="f-hint"></div>
   <fieldset><legend>Новорапид, ЕД</legend><div class="fg"><label class="f"><span>На еду</span><input id="f-nrf" inputmode="decimal" value="${v(e?.nrFood)}"></label><label class="f"><span>На коррекцию</span><input id="f-nrc" inputmode="decimal" value="${v(e?.nrCorr)}"></label></div></fieldset>
   <fieldset><legend>Левемир, ЕД</legend><div class="fg"><label class="f"><span>Утро</span><input id="f-levm" inputmode="decimal" value="${v(e?.levM)}"></label><label class="f"><span>Вечер</span><input id="f-leve" inputmode="decimal" value="${v(e?.levE)}"></label></div></fieldset>
   <fieldset><legend>Комментарий</legend><label class="f"><span>Гипо, самочувствие, стресс, сон…</span><textarea id="f-note" rows="2">${esc(e?.note||'')}</textarea></label>
    <div class="tags">${TAGS.map(t=>`<button type="button" data-tag="${t}">${t}</button>`).join('')}</div></fieldset>
   ${e?`<button type="button" class="btn del" id="f-del">Удалить запись</button>`:''}
   <button class="btn pri" type="submit">Сохранить</button></div></form>`;
-  const c=$('#f-carbs'),x=$('#f-xe');
-  c.oninput=()=>{const n=num(c.value);x.value=n==null?'':String(Math.round(n/12*100)/100).replace('.',',')};
-  x.oninput=()=>{const n=num(x.value);c.value=n==null?'':String(Math.round(n*12*10)/10).replace('.',',')};
+  const c=$('#f-carbs'),x=$('#f-xe');vSteps=null;
+  c.oninput=()=>{const n=num(c.value);x.value=n==null?'':String(Math.round(n/12*100)/100).replace('.',',');coefHint()};
+  x.oninput=()=>{const n=num(x.value);c.value=n==null?'':String(Math.round(n*12*10)/10).replace('.',',');coefHint()};
+  $('#f-bg').oninput=coefHint;$('#f-time').oninput=coefHint;coefHint();
   document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const n=$('#f-note');if(!n.value.toLowerCase().includes(b.dataset.tag.toLowerCase())){n.value=(n.value?n.value.replace(/[.;,\s]*$/,'')+'; ':'')+b.dataset.tag;b.classList.add('on')}});
   $('#ef').onsubmit=ev=>{ev.preventDefault();
     const nd=$('#f-date').value||date;
     const ne={id:e?e.id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:$('#f-time').value||'',bg:num($('#f-bg').value),food:$('#f-food').value.trim(),carbs:num(c.value),
       nrFood:num($('#f-nrf').value),nrCorr:num($('#f-nrc').value),levM:num($('#f-levm').value),levE:num($('#f-leve').value),note:$('#f-note').value.trim()};
-    if(ne.bg==null&&!ne.food&&ne.carbs==null&&ne.nrFood==null&&ne.nrCorr==null&&ne.levM==null&&ne.levE==null&&!ne.note){closeSheet();return}
+    if(ne.bg==null&&!ne.food&&ne.carbs==null&&ne.nrFood==null&&ne.nrCorr==null&&ne.levM==null&&ne.levE==null&&!ne.note&&vSteps==null){closeSheet();return}
+    if(ne.bg==null&&!ne.food&&ne.carbs==null&&ne.nrFood==null&&ne.nrCorr==null&&ne.levM==null&&ne.levE==null&&!ne.note){const d=clone(S.days[nd]||{date:nd,entries:[],steps:null,activity:''});d.steps=vSteps;cur=nd;view='day';closeSheet();saveDay(d);location.hash='day';return}
     if(e&&nd!==date){const od=clone(S.days[date]);od.entries=od.entries.filter(z=>z.id!==e.id);saveDay(od)}
     const d=clone(S.days[nd]||{date:nd,entries:[],steps:null,activity:''});
+    if(vSteps!=null)d.steps=vSteps;
     d.entries=d.entries.filter(z=>z.id!==ne.id);d.entries.push(ne);d.entries.sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));
     cur=nd;view='day';closeSheet();saveDay(d);location.hash='day';
   };
@@ -509,6 +530,121 @@ async function doExport(){
   saveFile(`glucosaur_${today()}.csv`,'\ufeff'+lines.join('\n'),'text/csv')
 }
 
+function parseSpeech(input){
+  const UN={'ноль':0,'один':1,'одна':1,'одну':1,'одной':1,'два':2,'две':2,'двух':2,'три':3,'трёх':3,'трех':3,'четыре':4,'четырёх':4,'четырех':4,'пять':5,'пяти':5,'шесть':6,'шести':6,'семь':7,'семи':7,'восемь':8,'восьми':8,'девять':9,'девяти':9,'десять':10,'десяти':10,
+    'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19};
+  const TENS={'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90};
+  const HUND={'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500};
+  let t=' '+String(input||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"]/g,' ')+' ';
+  t=t.replace(/(?<![а-я])полтор[аы](?![а-я])/g,'1.5').replace(/(?<![а-я])пол\s*(?=хе|хлебн)/g,'0.5 ').replace(/(?<![а-я])половин[ау](?![а-я])/g,'0.5');
+  // words -> numbers
+  const words=t.split(/(\s+)/);const out=[];let acc=null,sp='';
+  const flush=()=>{if(acc!=null){out.push(String(acc));acc=null}if(sp){out.push(sp);sp=''}};
+  for(const w of words){
+    const k=w.replace(/[^а-я]/g,'');const p=w.match(/[,.;!?]+$/);
+    if(/^\s+$/.test(w)){if(acc==null)out.push(w);else sp=w;continue}
+    if(k in HUND){flush();acc=HUND[k]}
+    else if(k in TENS){if(acc!=null&&acc%100===0&&acc>=100){acc+=TENS[k];sp=''}else{flush();acc=TENS[k]}}
+    else if(k in UN&&k===w.replace(/[,.;!?]+$/,'')){if(acc!=null&&acc>=20&&acc%10===0&&UN[k]<10){acc+=UN[k];sp=''}else{flush();acc=UN[k]}}
+    else{flush();out.push(w);continue}
+    if(p){flush();out.push(p[0])}
+  }
+  flush();
+  t=out.join('').replace(/(\d+)\s*(?:и|запятая|точка)\s*(\d)\b/g,'$1.$2').replace(/(\d+)\s+с\s+половиной/g,(m,a)=>String(+a+.5)).replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' ');
+  const N='(\\d+(?:\\.\\d+)?)',NN='\\d+(?:\\.\\d+)?';
+  const r={bg:null,carbs:null,xe:null,nrFood:null,nrCorr:null,levM:null,levE:null,steps:null,time:null,food:[],note:[]};
+  const tm=t.match(/(?<![а-я])в\s+(\d{1,2})[:.](\d{2})(?!\d)/)||t.match(/(?<![а-я])в\s+(\d{1,2})\s*час/);
+  if(tm){r.time=String(Math.min(23,+tm[1])).padStart(2,'0')+':'+(tm[2]||'00');t=t.replace(tm[0],' ')}
+  const parts=t.split(/[,;!?]|\.(?!\d)|\s+(?:и|а|потом|затем|еще|ещё)\s+(?=(?:\d|подкол|уколол|вколол|сахар|глюк|новорапид|рапид|левемир|коррекц|на коррекц|на еду|шаг|прош))|\s+(?=(?:подкол|уколол|вколол|сахар|глюк|прошла|прошел|это\s+\d|\d+(?:\.\d+)?\s*(?:хе|хлебн)))/).map(s=>s.trim()).filter(Boolean);
+  const num=(s,re)=>{const m=s.match(re);return m?parseFloat(m[1]):null};
+  const firstNum=s=>{const m=s.match(/\d+(?:\.\d+)?/);return m?parseFloat(m[0]):null};
+  let pendingIns=[];
+  for(let s of parts){
+    let used=false;
+    const bg=num(s,new RegExp('(?:сахар[а-яa-z]*|глюкоз[а-яa-z]*|глюкометр[а-яa-z]*)\\D{0,20}?'+N))??num(s,new RegExp(N+'\\s*ммол'));
+    if(bg!=null&&bg>=1&&bg<=35){r.bg=bg;s=s.replace(new RegExp('(?:у меня\\s+)?(?:сахар[а-яa-z]*|глюкоз[а-яa-z]*|глюкометр[а-яa-z]*)\\D{0,20}?'+NN+'(?:\\s*ммоль\\S*(?:\\s*на\\s*литр)?)?'),' ');used=true}
+    const xe=num(s,new RegExp(N+'\\s*(?:хе(?![а-я])|х\\.\\s?е\\.?|хлебн[а-яa-z]*(?:\\s+единиц[а-яa-z]*)?)'));
+    if(xe!=null){r.xe=(r.xe||0)+xe;s=s.replace(new RegExp('(?:это|примерно|около|где-то|на)?\\s*'+NN+'\\s*(?:хе(?![а-я])|х\\.\\s?е\\.?|хлебн[а-яa-z]*(?:\\s+единиц[а-яa-z]*)?)'),' ');used=true}
+    const cg=num(s,new RegExp(N+'\\s*(?:г|гр|грамм[а-яa-z]*)\\s+углевод'))??num(s,new RegExp('углевод[а-яa-z]*\\D{0,10}?'+N));
+    if(cg!=null){r.carbs=(r.carbs||0)+cg;s=s.replace(new RegExp(NN+'\\s*(?:г|гр|грамм[а-яa-z]*)\\s+углевод[а-яa-z]*|углевод[а-яa-z]*\\D{0,10}?'+NN+'(?:\\s*(?:г|гр|грамм[а-яa-z]*)(?![а-я]))?'),' ');used=true}
+    const st=num(s,new RegExp(N+'\\s*(?:тысяч[а-яa-z]*\\s*)?шаг'))??num(s,new RegExp('шаг[а-яa-z]*\\D{0,10}?'+N));
+    if(st!=null){r.steps=/тысяч/.test(s)?st*1000:st;used=true;s=''}
+    if(/левемир|базал|продленн|длинн/.test(s)){const v=num(s,new RegExp(N+'\\s*(?:ед|единиц)'))??firstNum(s);if(v!=null){const ev=/вечер|на ночь|перед сном/.test(s)?true:/утр/.test(s)?false:null;pendingIns.push({kind:'lev',v,ev})}used=true;s=s.replace(/(?:утрен|вечерн|ночн)[а-я]*|левемир[а-я]*|базал[а-я]*|продленн[а-я]*|длинн[а-я]*|утром|вечером|на ночь|перед сном|(?:под|у|в)колол[а-я]*|\d+(?:\.\d+)?\s*(?:ед(?![а-я])\.?|единиц[а-я]*)?/g,' ')}
+    else if(/новорапид|рапид|подкол|уколол|вколол|болюс|инсулин|коррекц|\d+\s*(?:ед(?![а-я])|единиц)/.test(s)){
+      const v=num(s,new RegExp(N+'\\s*(?:ед(?![а-я])|ед\\.|единиц)'))??num(s,new RegExp('(?:новорапид[а-яa-z]*|рапид[а-яa-z]*)\\D{0,6}?'+N))??firstNum(s);
+      if(v!=null){const corr=/коррекц|на сахар|подбить|сбить|снизить|понизить/.test(s);const food=/на еду|на завтрак|на обед|на ужин|на перекус|на хе|на углевод|на (?:бутерброд|кашу|фрукт)/.test(s);pendingIns.push({kind:corr&&!food?'corr':food?'food':'nr',v});used=true;s=s.replace(/(?:под|у|в)колол[а-я]*|сделал[а-я]*|новорапид[а-я]*|рапид[а-я]*|инсулин[а-я]*|болюс[а-я]*|на\s+(?:коррекц[а-я]*|еду|завтрак|обед|ужин|перекус|сахар|хе|углевод[а-я]*)|коррекц[а-я]*|\d+(?:\.\d+)?\s*(?:ед(?![а-я])\.?|единиц[а-я]*)?/g,' ')}
+    }
+    const fv=s.match(/(?:^|\s)(?:я\s+)?(?:сейчас\s+)?(?:съела|съел|съем|ела|ел|поела|поел|покушала|покушал|скушала|скушал|выпила|выпил|перекусила|перекусил|на завтрак|на обед|на ужин|завтрак|обед|ужин|перекус)(?![а-я])[:\s]*(.*)$/);
+    if(fv&&fv[1].trim()){r.food.push(fv[1].replace(/\s*(?:это|примерно|около)\s*$/,'').trim());used=true;s=''}
+    const rest=s.replace(/(?<![а-я])(?:у меня|сейчас|это|примерно|около|где-то|так|ну|вот|я)(?![а-я])/g,' ').replace(/\s+/g,' ').trim();
+    if(rest&&rest.length>2&&!(used&&rest.length<4))r.note.push(rest);
+  }
+  if(!r.food.length&&(r.xe!=null||r.carbs!=null)){const i=r.note.findIndex(n=>!/гипо|стресс|прогул|сон|спал|болез|болит|самочув|устал|спорт|трениров|нервн/.test(n));if(i>=0)r.food.push(r.note.splice(i,1)[0])}
+  const hasFood=r.food.length||r.xe!=null||r.carbs!=null;
+  for(const p of pendingIns){
+    if(p.kind==='lev'){const ev=p.ev??(new Date().getHours()>=14);if(ev)r.levE=p.v;else r.levM=p.v}
+    else if(p.kind==='corr')r.nrCorr=(r.nrCorr||0)+p.v;
+    else if(p.kind==='food'||hasFood)r.nrFood=(r.nrFood||0)+p.v;
+    else r.nrCorr=(r.nrCorr||0)+p.v;
+  }
+  if(r.carbs==null&&r.xe!=null)r.carbs=Math.round(r.xe*12*10)/10;
+  return {bg:r.bg,carbs:r.carbs,nrFood:r.nrFood,nrCorr:r.nrCorr,levM:r.levM,levE:r.levE,steps:r.steps,time:r.time,food:r.food.join('; '),note:r.note.join('; ')};
+}
+
+/* ---------- coefficients (reference only) ---------- */
+const BUCKETS=[['m','Утро','до 11:00'],['d','День','11:00–17:00'],['e','Вечер','после 17:00']];
+const bucketOf=t=>{const h=t?parseInt(t):new Date().getHours();return h>=5&&h<11?'m':h>=11&&h<17?'d':'e'};
+const CO=()=>S.set.coef||{};
+const corrTarget=()=>CO().target||S.set.high;
+function diaryRatios(){
+  const ds=sortedDates();if(!ds.length)return{};
+  const from=addDays(ds[ds.length-1],-59);const acc={m:[],d:[],e:[]};
+  for(const k of ds)if(k>=from)for(const e of S.days[k].entries)if(e.carbs>=6&&e.nrFood>0&&e.t)acc[bucketOf(e.t)].push(e.nrFood/(e.carbs/12));
+  const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const o={};for(const b in acc)o[b]={v:med(acc[b]),n:acc[b].length};return o;
+}
+function coefStrip(){
+  const c=CO(),b=bucketOf(cur===today()?null:'12:00');const has=c.m||c.d||c.e||c.isf;
+  if(!has)return `<a class="cstrip empty" href="#more">Укажи свои коэффициенты: ЕД на 1 ХЕ и на сколько 1 ЕД снижает сахар</a>`;
+  return `<a class="cstrip" href="#more"><span class="cl">Мои коэффициенты · ЕД на 1 ХЕ</span><span class="cv">${BUCKETS.map(([k,l])=>c[k]?`<span class="${k===b&&cur===today()?'now':''}">${l} <b>${fmtNum(c[k])}</b></span>`:'').join('')}${c.isf?`<span>1 ЕД → <b>−${fmtNum(c.isf)}</b> ммоль/л</span>`:''}</span></a>`;
+}
+function coefCard(){
+  const c=CO(),r=diaryRatios();
+  return `<div class="card" id="co"><div style="font-weight:700">Мои коэффициенты</div><div class="muted">Твои собственные значения. Приложение показывает по ним примерную потребность как справку и ничего не подставляет в дозы.</div>
+  <div style="font-size:13px;font-weight:600;color:var(--mu);margin-top:10px">Новорапид, ЕД на 1 ХЕ</div>
+  <div class="fg" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px">${BUCKETS.map(([k,l,h])=>`<label class="f"><span>${l}, ${h}</span><input id="co-${k}" inputmode="decimal" value="${c[k]!=null?fmtNum(c[k]):''}"></label>`).join('')}</div>
+  <div class="fg" style="margin-top:8px"><label class="f"><span>1 ЕД снижает сахар на, ммоль/л</span><input id="co-isf" inputmode="decimal" value="${c.isf!=null?fmtNum(c.isf):''}"></label><label class="f"><span>Цель для коррекции, ммоль/л</span><input id="co-target" inputmode="decimal" placeholder="${fmtNum(S.set.high)}" value="${c.target!=null?fmtNum(c.target):''}"></label></div>
+  <button class="btn" id="co-save">Сохранить коэффициенты</button>
+  <div style="margin-top:14px;font-weight:600">По твоему дневнику за последние 60 дней</div>
+  <div class="cdiary">${BUCKETS.map(([k,l])=>`<div><span>${l}</span><b>${r[k]&&r[k].v!=null?'≈ '+fmtNum(r[k].v):'—'}</b><small>${r[k]&&r[k].n?r[k].n+' приём.':'нет данных'}</small></div>`).join('')}</div>
+  <div class="hint">Сколько Новорапида на еду ты в среднем колола на 1 ХЕ (медиана по приёмам пищи с углеводами). Это статистика твоих записей, а не рекомендация.</div></div>`;
+}
+function saveCoef(){
+  const g=id=>num($('#co-'+id).value);const c={m:g('m'),d:g('d'),e:g('e'),isf:g('isf'),target:g('target')};
+  for(const k in c)if(c[k]!=null&&(c[k]<=0||c[k]>50))return toast('Проверь значения');
+  S.set={...S.set,coef:c};saveSet();toast('Коэффициенты сохранены');
+}
+function coefHint(){
+  const el=$('#f-hint');if(!el)return;const c=CO();const t=$('#f-time').value,b=bucketOf(t);
+  const bg=num($('#f-bg').value),carbs=num($('#f-carbs').value);const parts=[];
+  if(carbs&&c[b])parts.push(`на ${fmtNum(carbs/12)} ХЕ по твоему коэффициенту (${BUCKETS.find(x=>x[0]===b)[1].toLowerCase()}, ${fmtNum(c[b])} ЕД/ХЕ) ≈ <b>${fmtNum(carbs/12*c[b])} ЕД</b>`);
+  if(bg!=null&&c.isf&&bg>corrTarget())parts.push(`с ${fmtNum(bg)} до ${fmtNum(corrTarget())} при 1 ЕД → −${fmtNum(c.isf)} ≈ <b>${fmtNum((bg-corrTarget())/c.isf)} ЕД</b>`);
+  el.innerHTML=parts.length?`<div class="chint"><div style="font-weight:600">Примерная потребность по твоим настройкам</div>${parts.map(p=>`<div>${p}</div>`).join('')}<div class="muted" style="font-size:12px;margin-top:4px">Это справка. Решение о дозе принимаешь ты вместе с врачом, учитывай активный инсулин и нагрузку.</div></div>`:'';
+}
+let vSteps=null;
+function applyVoice(){
+  const txt=$('#f-voice').value.trim();const box=$('#v-res');if(!txt){box.innerHTML='<div class="vok">Сначала надиктуй или напиши фразу.</div>';return}
+  const r=parseSpeech(txt);const setv=(id,v)=>{if(v!=null&&v!=='')$(id).value=String(v).replace('.',',')};
+  setv('#f-bg',r.bg);if(r.time)$('#f-time').value=r.time;
+  if(r.food)$('#f-food').value=r.food;
+  if(r.carbs!=null){setv('#f-carbs',r.carbs);setv('#f-xe',Math.round(r.carbs/12*100)/100)}
+  setv('#f-nrf',r.nrFood);setv('#f-nrc',r.nrCorr);setv('#f-levm',r.levM);setv('#f-leve',r.levE);
+  if(r.note){const n=$('#f-note');n.value=n.value?n.value+'; '+r.note:r.note}
+  vSteps=r.steps;coefHint();
+  const got=[r.bg!=null&&'сахар',r.food&&'еда',r.carbs!=null&&'углеводы',(r.nrFood||r.nrCorr)&&'Новорапид',(r.levM||r.levE)&&'Левемир',r.steps!=null&&'шаги за день',r.note&&'комментарий'].filter(Boolean);
+  box.innerHTML=`<div class="vok">${got.length?`<b>Проверь поля ниже</b>: заполнила ${got.join(', ')}${r.steps!=null?` (${Number(r.steps).toLocaleString('ru-RU')})`:''}. Если всё верно, нажми «Сохранить».`:'Не смогла ничего разобрать. Попробуй сказать, например: «сахар 10, съела кашу 3 ХЕ, 6 единиц новорапида».'}</div>`;
+}
+
 /* ---------- doctor report ---------- */
 let RP={from:null,to:null,entries:false};
 function rpDefaults(){if(!RP.to){const last=sortedDates().pop()||today();RP.to=last;RP.from=addDays(last,-13)}}
@@ -535,7 +671,7 @@ function rpData(){
   const avgF=(arr,f)=>arr.length?arr.reduce((a,r)=>a+r.s[f],0)/arr.length:null;
   const steps=rows.map(r=>r.d.steps).filter(v=>v!=null);
   return {ks,rows,st,bgs,sd,cv:sd!=null&&st.avg?sd/st.avg*100:null,pl:lo/N*100,ph:hi/N*100,pi:bgs.length?100-(lo+hi)/N*100:0,lo,hi,n,full,
-    nrF:st.nrF/n,nrC:st.nrC/n,nr:st.nr/n,levM:avgF(full,'levM'),levE:avgF(full,'levE'),tot:avgF(full,'tot'),carbs:st.carbs/n,xe:st.xe/n,
+    nrF:st.nrF/n,nrC:st.nrC/n,nr:st.nr/n,levM:(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null)(rows.map(r=>r.s.levM).filter(v=>v>0)),levE:(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null)(rows.map(r=>r.s.levE).filter(v=>v>0)),tot:avgF(full,'tot'),carbs:st.carbs/n,xe:st.xe/n,
     steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null};
 }
 const fd=k=>{const d=dObj(k);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`};
@@ -579,11 +715,11 @@ function reportHTML(R){
   const tile=(l,v,u='')=>`<div class="rt"><div>${l}</div><b>${v}</b>${u?`<span>${u}</span>`:''}</div>`;
   const ent=RP.entries?`<h2>Записи по дням</h2>${R.rows.map(r=>`<div class="rday"><h3>${fd(r.k)} · ${WD[dObj(r.k).getDay()]}${r.d.steps!=null?` · шаги ${Number(r.d.steps).toLocaleString('ru-RU')}`:''}${r.d.activity?` · ${esc(r.d.activity)}`:''}</h3><table><thead><tr><th>Время</th><th>Сахар</th><th>Еда</th><th>Угл., г</th><th>ХЕ</th><th>НР еда</th><th>НР корр.</th><th>Левемир</th><th>Комментарий</th></tr></thead><tbody>${r.d.entries.map(e=>`<tr><td>${esc(e.t||'—')}</td><td class="${c(e.bg)}">${e.bg!=null?f(e.bg):''}</td><td class="tx">${esc(e.food)}</td><td>${e.carbs!=null?f(e.carbs,0):''}</td><td>${e.carbs!=null?f(e.carbs/12):''}</td><td>${e.nrFood?f(e.nrFood):''}</td><td>${e.nrCorr?f(e.nrCorr):''}</td><td>${e.levM?f(e.levM)+' утро':''}${e.levE?f(e.levE)+' веч.':''}</td><td class="tx">${esc(e.note)}</td></tr>`).join('')}</tbody></table></div>`).join('')}`:'';
   return `<div class="rhead"><div><div class="rbrand">Глюкозавр · дневник диабета</div><h1>Отчёт за ${fd(RP.from)} – ${fd(RP.to)}</h1><div class="rsub">${S.set.name?esc(S.set.name)+' · ':''}${R.rows.length} дн. с записями, ${R.bgs.length} замеров сахара · целевой диапазон ${f(S.set.low)}–${f(S.set.high)} ммоль/л · сформирован ${fd(today())}</div></div></div>
-  <h2>Сахар крови</h2><div class="rtiles">${tile('Средний',f(R.st.avg),'ммоль/л')}${tile('Расч. HbA1c',R.st.avg!=null?f(a1c(R.st.avg))+'%':'—','по ADAG')}${tile('SD / CV',`${f(R.sd)} / ${f(R.cv,0)}%`,'вариабельность')}${tile('Мин / макс',`${f(R.st.min)} / ${f(R.st.max)}`,'ммоль/л')}${tile('Гипо',R.lo,`ниже ${f(S.set.low)}`)}</div>
+  <h2>Сахар крови</h2><div class="rtiles">${tile('Средний',f(R.st.avg),'ммоль/л')}${tile('Расч. HbA1c',R.st.avg!=null?f(a1c(R.st.avg))+'%':'—','по ADAG')}${tile('Разброс сахара',R.sd!=null?'± '+f(R.sd):'—','ммоль/л вокруг среднего')}${tile('Стабильность (CV)',R.cv!=null?f(R.cv,0)+'%':'—',R.cv==null?'':R.cv<=36?'стабильно, норма до 36%':'скачет, норма до 36%')}${tile('Мин / макс',`${f(R.st.min)} / ${f(R.st.max)}`,'ммоль/л')}${tile('Гипо',R.lo,`ниже ${f(S.set.low)}`)}</div>
   <div class="rtir"><div style="width:${R.pl}%;background:#e5484d"></div><div style="width:${R.pi}%;background:#b4f03c"></div><div style="width:${R.ph}%;background:#d6336c"></div></div>
   <div class="rleg"><span><i style="background:#e5484d"></i>ниже цели ${f(R.pl,0)}%</span><span><i style="background:#b4f03c"></i>в цели ${f(R.pi,0)}%</span><span><i style="background:#d6336c"></i>выше цели ${f(R.ph,0)}%</span></div>
-  <h2>Инсулин и питание, в среднем за сутки</h2><div class="rtiles">${tile('Новорапид на еду',f(R.nrF),'ЕД')}${tile('Новорапид коррекция',f(R.nrC),'ЕД')}${tile('Левемир утро / вечер*',`${f(R.levM)} / ${f(R.levE)}`,'ЕД')}${tile('Суточная доза*',f(R.tot),'ЕД')}${tile('Углеводы',`${f(R.carbs,0)} г`,`${f(R.xe)} ХЕ`)}${tile('Шаги',R.steps!=null?Math.round(R.steps).toLocaleString('ru-RU'):'—','в среднем')}</div>
-  <div class="rnote">* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Новорапид в среднем на день с записями.</div>
+  <h2>Инсулин и питание, в среднем за сутки</h2><div class="rtiles">${tile('Новорапид на еду',f(R.nrF),'ЕД')}${tile('Новорапид коррекция',f(R.nrC),'ЕД')}${tile('Левемир утро / вечер',`${f(R.levM)} / ${f(R.levE)}`,'ЕД')}${tile('Суточная доза*',f(R.tot),'ЕД')}${tile('Углеводы',`${f(R.carbs,0)} г`,`${f(R.xe)} ХЕ`)}${tile('Шаги',R.steps!=null?Math.round(R.steps).toLocaleString('ru-RU'):'—','в среднем')}</div>
+  <div class="rnote">Разброс — насколько в среднем сахар отклоняется от своего среднего. Стабильность (CV) — тот же разброс в процентах от среднего: до 36% сахар считается стабильным. * Суточная доза — по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Левемир утро и вечер — среднее по дням, где записана эта доза.</div>
   <div class="rcharts"><div><h3>Сахар по дням: среднее и разброс</h3>${svgDaily(R,700,230)}</div><div><h3>Сахар по времени суток</h3>${svgHour(R,700,230)}<div class="rnote">Точки — все замеры, фиолетовая линия — среднее по 2-часовым интервалам.</div></div>
   <div><h3>Инсулин по дням</h3>${svgIns(R,700,200)}<div class="rleg"><span><i style="background:#7b3fe4"></i>Новорапид на еду</span><span><i style="background:#c8a9ff"></i>коррекция</span><span><i style="background:#2b2250"></i>Левемир</span></div></div></div>
   <h2>По дням</h2><table class="rtab"><thead><tr><th>Дата</th><th>Замеров</th><th>Средний</th><th>Мин</th><th>Макс</th><th>Гипо</th><th>НР еда</th><th>НР корр.</th><th>Лев. утро</th><th>Лев. вечер</th><th>Всего</th><th>Угл., г</th><th>ХЕ</th><th>Шаги</th></tr></thead><tbody>
@@ -602,10 +738,10 @@ async function reportXLSX(){
   try{await loadXLSX()}catch(e){toast('Не удалось подготовить Excel');return}
   const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
   const sum=[['Глюкозавр — отчёт для врача'],[S.set.name||''],['Период',`${fd(RP.from)} – ${fd(RP.to)}`],['Дней с записями',R.rows.length],['Замеров сахара',R.bgs.length],['Целевой диапазон, ммоль/л',`${fmtNum(S.set.low)}–${fmtNum(S.set.high)}`],[],
-    ['Сахар крови','',''],['Средний, ммоль/л',r1(R.st.avg)],['Расчётный HbA1c (ADAG), %',R.st.avg!=null?r1(a1c(R.st.avg)):null],['SD, ммоль/л',r1(R.sd)],['CV, %',r1(R.cv)],['Минимум',r1(R.st.min)],['Максимум',r1(R.st.max)],
+    ['Сахар крови','',''],['Средний, ммоль/л',r1(R.st.avg)],['Расчётный HbA1c (ADAG), %',R.st.avg!=null?r1(a1c(R.st.avg)):null],['Разброс сахара (SD), ± ммоль/л',r1(R.sd)],['Стабильность (CV), % (норма до 36%)',r1(R.cv)],['Минимум',r1(R.st.min)],['Максимум',r1(R.st.max)],
     ['Ниже цели, %',r1(R.pl)],['В цели, %',r1(R.pi)],['Выше цели, %',r1(R.ph)],['Гипо (замеров ниже порога)',R.lo],[],
-    ['В среднем за сутки'],['Новорапид на еду, ЕД',r1(R.nrF)],['Новорапид коррекция, ЕД',r1(R.nrC)],['Новорапид всего, ЕД',r1(R.nr)],['Левемир утро, ЕД*',r1(R.levM)],['Левемир вечер, ЕД*',r1(R.levE)],['Суточная доза инсулина, ЕД*',r1(R.tot)],
-    ['Углеводы, г',r1(R.carbs)],['ХЕ',r1(R.xe)],['Шаги',R.steps!=null?Math.round(R.steps):null],[],[`* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length})`],['HbA1c — оценка по формуле ADAG, не лабораторный результат. 1 ХЕ = 12 г углеводов.']];
+    ['В среднем за сутки'],['Новорапид на еду, ЕД',r1(R.nrF)],['Новорапид коррекция, ЕД',r1(R.nrC)],['Новорапид всего, ЕД',r1(R.nr)],['Левемир утро, ЕД',r1(R.levM)],['Левемир вечер, ЕД',r1(R.levE)],['Суточная доза инсулина, ЕД*',r1(R.tot)],
+    ['Углеводы, г',r1(R.carbs)],['ХЕ',r1(R.xe)],['Шаги',R.steps!=null?Math.round(R.steps):null],[],[`* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Левемир утро/вечер — среднее по дням с этой дозой.`],['HbA1c — оценка по формуле ADAG, не лабораторный результат. 1 ХЕ = 12 г углеводов.']];
   const days=[['Дата','Замеров','Средний','Мин','Макс','Гипо','НР на еду','НР коррекция','НР всего','Левемир утро','Левемир вечер','Всего инсулина','Углеводы, г','ХЕ','Шаги','Нагрузка']]
     .concat(R.rows.map(r=>[fd(r.k),r.s.n,r1(r.s.avg),r.s.min,r.s.max,r.s.hypo,r1(r.s.nrF),r1(r.s.nrC),r1(r.s.nr),r.s.levM||null,r.s.levE||null,r1(r.s.tot),r1(r.s.carbs),r1(r.s.xe),r.d.steps??null,r.d.activity||'']));
   const ents=[['Дата','Время','Сахар, ммоль/л','Еда','Углеводы, г','ХЕ','Новорапид на еду','Новорапид коррекция','Левемир утро','Левемир вечер','Комментарий']]
@@ -628,7 +764,7 @@ function doBackup(){saveFile(`glucosaur_backup_${today()}.json`,JSON.stringify({
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak,[data-rp],#rp-view,#rp-xlsx,#rp-close,#rp-print');if(!t)return;
+  const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak,[data-rp],#rp-view,#rp-xlsx,#rp-close,#rp-print,#co-save,#v-parse');if(!t)return;
   if(t.dataset.go){cur=addDays(cur,+t.dataset.go);render()}
   else if(t.hasAttribute('data-today')){cur=today();render()}
   else if(t.dataset.open){cur=t.dataset.open;view='day';location.hash='day';render();scrollTo(0,0)}
@@ -636,11 +772,13 @@ document.addEventListener('click',ev=>{
   else if(t.hasAttribute('data-act'))openActivity();
   else if(t.dataset.p!=null){period=+t.dataset.p;render()}
   else if(t.hasAttribute('data-close'))closeSheet();
-  else if(t.id==='s-save'){const lo=num($('#s-low').value),hi=num($('#s-high').value);if(lo&&hi&&lo<hi){S.set={low:lo,high:hi};saveSet();toast('Диапазон сохранён')}else toast('Проверь значения')}
+  else if(t.id==='s-save'){const lo=num($('#s-low').value),hi=num($('#s-high').value);if(lo&&hi&&lo<hi){S.set={...S.set,low:lo,high:hi};saveSet();toast('Диапазон сохранён')}else toast('Проверь значения')}
   else if(t.id==='exp')doExport();
   else if(t.id==='bak')doBackup();
   else if(t.dataset.rp!=null){const n=+t.dataset.rp,ds=sortedDates();RP.to=ds[ds.length-1]||today();RP.from=n?addDays(RP.to,-(n-1)):(ds[0]||RP.to);if(!n)RP.to=ds[ds.length-1]||RP.to;$('#rp-from').value=RP.from;$('#rp-to').value=RP.to}
   else if(t.id==='rp-view')openReport();
+  else if(t.id==='co-save')saveCoef();
+  else if(t.id==='v-parse')applyVoice();
   else if(t.id==='rp-xlsx')reportXLSX();
   else if(t.id==='rp-close')closeReport();
   else if(t.id==='rp-print'){try{window.print()}catch(e){}}
