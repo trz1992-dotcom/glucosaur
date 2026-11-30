@@ -360,7 +360,7 @@ function logView(){
   const ds=sortedDates().reverse();
   if(!ds.length)return `<h1>Дневник</h1><div class="card empty"><b>Дневник пуст</b>Добавь первую запись или загрузи таблицу во вкладке «Ещё».</div>`;
   return `<h1>Дневник</h1><div class="sub">${ds.length} дн. Нажми на день, чтобы открыть записи.</div><ul class="dl">${ds.map(k=>{const d=dObj(k),st=stats(S.days[k].entries);
-    const meta=[st.n?`${st.n} ${st.n%10===1&&st.n%100!==11?'замер':st.n%10>=2&&st.n%10<=4&&(st.n%100<10||st.n%100>=20)?'замера':'замеров'}`:'без замеров',st.carbs?`${fmtNum(st.xe)} ХЕ`:'',st.nr?`Новорапид ${fmtNum(st.nr)}`:'',st.lev?`Левемир ${fmtNum(st.lev)}`:''].filter(Boolean).join(' · ');
+    const meta=[st.n?`${st.n} ${st.n%10===1&&st.n%100!==11?'замер':st.n%10>=2&&st.n%10<=4&&(st.n%100<10||st.n%100>=20)?'замера':'замеров'}`:'без замеров',st.nr?`Новорапид ${fmtNum(st.nr)}`:'',st.lev?`Левемир ${fmtNum(st.lev)}`:''].filter(Boolean).join(' · ');
     return `<li class="dr" data-open="${esc(k)}"><div class="dd">${d.getDate()} ${MONS[d.getMonth()]}<span>${WD[d.getDay()]}${d.getFullYear()!==new Date().getFullYear()?', '+d.getFullYear():''}</span></div>
     <div class="dn"><div><small>Средний сахар</small><b style="color:${st.avg!=null?col(st.avg):'var(--mu)'}">${fmtNum(st.avg)}</b></div><div><small>Инсулин за день</small><b>${st.tot?fmtNum(st.tot)+' ЕД':'—'}</b></div></div>
     <div class="dm">${meta}</div></li>`}).join('')}</ul>`;
