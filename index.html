@@ -128,6 +128,29 @@ label.f:focus-within{box-shadow:inset 0 0 0 2px var(--pu)}
 .toast button{border:0;background:none;color:var(--lime);font-weight:700;cursor:pointer}
 .warn{background:var(--his);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:10px}
 @media(min-width:700px){h1{font-size:40px}.fig{height:240px}}
+#report{position:fixed;inset:0;z-index:20;background:#fff;color:#1c1530;overflow:auto;-webkit-overflow-scrolling:touch}
+.rtool{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.94);border-bottom:1px solid #e6e2ef;z-index:2}
+.rpage{max-width:800px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 40px;font-size:14px;line-height:1.4}
+.rbrand{color:#7b3fe4;font-weight:700;font-size:13px}
+.rpage h1{font-size:26px;margin:2px 0 4px;color:#1c1530}
+.rsub{color:#6b6480;font-size:13px}
+.rpage h2{font-size:17px;margin:20px 0 8px;color:#1c1530}
+.rpage h3{font-size:14px;margin:14px 0 6px}
+.rtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.rt{border:1px solid #e6e2ef;border-radius:10px;padding:8px 10px}.rt div{font-size:12px;color:#6b6480}.rt b{display:block;font-size:20px;white-space:nowrap}.rt span{font-size:11px;color:#6b6480}
+.rtir{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:#ece8f5}
+.rleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#6b6480}.rleg i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:4px}
+.rnote{font-size:11px;color:#6b6480;margin-top:4px}
+.rpage svg text{font-size:11px;fill:#6b6480;font-family:Onest,system-ui,sans-serif}
+.rpage table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+.rpage th{background:#f6f4fa;font-weight:600;text-align:right;padding:4px 3px;border-bottom:1px solid #e6e2ef}.rpage th:first-child{text-align:left}
+.rpage td{padding:3px;border-bottom:1px solid #f0edf5;text-align:right;white-space:nowrap}.rpage td:first-child{text-align:left}
+.rpage td.tx{white-space:normal;text-align:left;min-width:90px}
+.rpage td.rok{color:#4a9a0c;font-weight:700}.rpage td.rhi{color:#d6336c;font-weight:700}.rpage td.rlo{color:#e5484d;font-weight:700}
+.rtab,.rday table{display:block;overflow-x:auto}
+@media(min-width:640px){.rtab,.rday table{display:table}}
+body.rp-open{overflow:hidden}
+@media print{body.rp-open>*:not(#report){display:none!important}#report{position:static;overflow:visible}.rtool{display:none}.rpage{max-width:none;padding:0}.rtab,.rday table{display:table}body.rp-open{overflow:visible}.rpage h2,.rcharts>div{break-inside:avoid}.rpage tr{break-inside:avoid}@page{margin:12mm}}
 </style>
 </head>
 <body>
@@ -214,7 +237,7 @@ const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replac
 const a1c=avg=>(avg+2.59)/1.59;
 
 let S={days:{},set:{low:4.8,high:8.9},loaded:false,remote:false};
-let cur=today(),view='day',period=90,db=null,downloads=true;
+let cur=today(),view='day',period=90,db=null,downloads=null;
 
 /* ---------- storage ---------- */
 const LS='glucosaur.v1';
@@ -407,6 +430,7 @@ function moreView(){
   <div class="card"><div style="font-weight:700">Целевой диапазон</div>
     <div class="fg" style="margin-top:8px"><label class="f"><span>Гипо ниже, ммоль/л</span><input id="s-low" inputmode="decimal" value="${fmtNum(S.set.low)}"></label><label class="f"><span>Верх цели, ммоль/л</span><input id="s-high" inputmode="decimal" value="${fmtNum(S.set.high)}"></label></div>
     <button class="btn" id="s-save">Сохранить диапазон</button></div>
+  ${reportCard()}
   <div class="card"><div style="font-weight:700">Данные</div><div class="muted">${Object.keys(S.days).length} дней, ${nE} записей · хранятся только на этом телефоне</div>
     <label class="btn" for="imp" style="cursor:pointer">Загрузить дневник из файла</label><input type="file" id="imp" accept=".xlsx,.xls,.csv,.json,application/json" hidden>
     <div class="hint">Подходит резервная копия Глюкозавра (.json) или таблица Excel: лист «События» с колонками Дата, Время, Сахар, Еда, Углеводы, ХЕ, Новорапид, Левемир, Шаги, Комментарий. Новорапид делится на еду и коррекцию по комментарию («14 на еду + 1 коррекция»), Левемир до 14:00 считается утренним.</div>
@@ -485,16 +509,126 @@ async function doExport(){
   saveFile(`glucosaur_${today()}.csv`,'\ufeff'+lines.join('\n'),'text/csv')
 }
 
-async function saveFile(name,text,type){
-  const file=new File([text],name,{type});
+/* ---------- doctor report ---------- */
+let RP={from:null,to:null,entries:false};
+function rpDefaults(){if(!RP.to){const last=sortedDates().pop()||today();RP.to=last;RP.from=addDays(last,-13)}}
+function reportCard(){
+  rpDefaults();
+  return `<div class="card" id="rp"><div style="font-weight:700">Отчёт для врача</div><div class="muted">Сводка, графики и таблица по дням за выбранный период.</div>
+  <div class="fg" style="margin-top:8px"><label class="f"><span>С</span><input type="date" id="rp-from" value="${esc(RP.from)}"></label><label class="f"><span>По</span><input type="date" id="rp-to" value="${esc(RP.to)}"></label></div>
+  <div class="tags">${[[14,'14 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']].map(([n,l])=>`<button type="button" data-rp="${n}">${l}</button>`).join('')}</div>
+  <label class="f" style="margin-top:8px"><span>Имя в отчёте (необязательно)</span><input id="rp-name" value="${esc(S.set.name||'')}" placeholder="Например: Татьяна, СД1 с 2004"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="rp-ent" ${RP.entries?'checked':''} style="width:20px;height:20px">Добавить все записи по дням</label>
+  <button class="btn pri" id="rp-view">Открыть наглядный отчёт</button><button class="btn" id="rp-xlsx">Скачать Excel</button>
+  <div class="hint">В наглядном отчёте нажми «Поделиться / PDF»: его можно сохранить в PDF, распечатать или отправить врачу.</div></div>`;
+}
+function rpRead(){RP.from=$('#rp-from').value;RP.to=$('#rp-to').value;RP.entries=$('#rp-ent').checked;const n=$('#rp-name').value.trim();if(n!==(S.set.name||'')){S.set={...S.set,name:n};saveSet()}
+  if(!RP.from||!RP.to){toast('Выбери даты');return false}if(RP.from>RP.to){const t=RP.from;RP.from=RP.to;RP.to=t}return true}
+function rpData(){
+  const ks=sortedDates().filter(k=>k>=RP.from&&k<=RP.to);
+  const rows=ks.map(k=>({k,d:S.days[k],s:stats(S.days[k].entries)}));
+  const all=rows.flatMap(r=>r.d.entries);const bgs=all.map(e=>e.bg).filter(v=>v!=null);
+  const st=stats(all);const n=rows.length||1;
+  const sd=bgs.length>1?Math.sqrt(bgs.reduce((a,v)=>a+(v-st.avg)**2,0)/(bgs.length-1)):null;
+  const lo=bgs.filter(v=>v<S.set.low).length,hi=bgs.filter(v=>v>S.set.high).length,N=bgs.length||1;
+  const full=rows.filter(r=>r.s.levM&&r.s.levE);
+  const avgF=(arr,f)=>arr.length?arr.reduce((a,r)=>a+r.s[f],0)/arr.length:null;
+  const steps=rows.map(r=>r.d.steps).filter(v=>v!=null);
+  return {ks,rows,st,bgs,sd,cv:sd!=null&&st.avg?sd/st.avg*100:null,pl:lo/N*100,ph:hi/N*100,pi:bgs.length?100-(lo+hi)/N*100:0,lo,hi,n,full,
+    nrF:st.nrF/n,nrC:st.nrC/n,nr:st.nr/n,levM:avgF(full,'levM'),levE:avgF(full,'levE'),tot:avgF(full,'tot'),carbs:st.carbs/n,xe:st.xe/n,
+    steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null};
+}
+const fd=k=>{const d=dObj(k);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`};
+const fds=k=>{const d=dObj(k);return `${d.getDate()} ${MONS[d.getMonth()]}`};
+function svgDaily(R,W,H){
+  const rows=R.rows.filter(r=>r.s.n);if(!rows.length)return '';
+  const L=34,Rr=10,T=12,B=26,t0=dObj(R.ks[0]).getTime(),t1=Math.max(dObj(R.ks[R.ks.length-1]).getTime(),t0+864e5);
+  const ymax=Math.max(14,...rows.map(r=>r.s.max+1)),X=k=>L+(W-L-Rr)*(dObj(k).getTime()-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-2)/(ymax-2));
+  let g=`<rect x="${L}" y="${Y(S.set.high)}" width="${W-L-Rr}" height="${Y(S.set.low)-Y(S.set.high)}" fill="#eefbd8"/>`;
+  for(let v=4;v<=ymax;v+=4)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e2ef"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const lab=[R.ks[0],R.ks[R.ks.length-1]];if(R.ks.length>8)lab.splice(1,0,R.ks[Math.floor(R.ks.length/2)]);
+  lab.forEach((k,i)=>g+=`<text x="${X(k)}" y="${H-6}" text-anchor="${i===0?'start':i===lab.length-1?'end':'middle'}">${fds(k)}</text>`);
+  for(const r of rows)g+=`<line x1="${X(r.k)}" x2="${X(r.k)}" y1="${Y(r.s.min)}" y2="${Y(r.s.max)}" stroke="#b9b3c9" stroke-width="3" stroke-linecap="round"/>`;
+  g+=`<path d="${rows.map((r,i)=>(i?'L':'M')+X(r.k).toFixed(1)+' '+Y(r.s.avg).toFixed(1)).join('')}" fill="none" stroke="#1c1530" stroke-opacity=".5" stroke-width="1.5"/>`;
+  for(const r of rows)g+=`<circle cx="${X(r.k)}" cy="${Y(r.s.avg)}" r="3.5" fill="${r.s.avg<S.set.low?'#e5484d':r.s.avg>S.set.high?'#d6336c':'#5cb514'}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function svgHour(R,W,H){
+  const pts=R.rows.flatMap(r=>r.d.entries.filter(e=>e.bg!=null&&e.t).map(e=>{const[h,m]=e.t.split(':').map(Number);return{x:h+m/60,v:e.bg}}));if(!pts.length)return '';
+  const L=34,Rr=10,T=12,B=26,ymax=Math.max(14,...pts.map(p=>p.v+1)),X=x=>L+(W-L-Rr)*x/24,Y=v=>T+(H-T-B)*(1-(v-2)/(ymax-2));
+  let g=`<rect x="${L}" y="${Y(S.set.high)}" width="${W-L-Rr}" height="${Y(S.set.low)-Y(S.set.high)}" fill="#eefbd8"/>`;
+  for(let v=4;v<=ymax;v+=4)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e2ef"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  for(let x=0;x<=24;x+=3)g+=`<text x="${X(x)}" y="${H-6}" text-anchor="${x===0?'start':x===24?'end':'middle'}">${pad(x%24)}:00</text>`;
+  for(const p of pts)g+=`<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="3" fill="${p.v<S.set.low?'#e5484d':p.v>S.set.high?'#d6336c':'#5cb514'}" fill-opacity=".75"/>`;
+  const bins=[];for(let h=0;h<24;h+=2){const v=pts.filter(p=>p.x>=h&&p.x<h+2).map(p=>p.v);if(v.length)bins.push({x:h+1,v:v.reduce((a,b)=>a+b,0)/v.length})}
+  if(bins.length>1)g+=`<path d="${bins.map((b,i)=>(i?'L':'M')+X(b.x).toFixed(1)+' '+Y(b.v).toFixed(1)).join('')}" fill="none" stroke="#7b3fe4" stroke-width="2.5"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function svgIns(R,W,H){
+  const rows=R.rows.filter(r=>r.s.tot);if(!rows.length)return '';
+  const L=34,Rr=10,T=12,B=26,t0=dObj(R.ks[0]).getTime(),t1=Math.max(dObj(R.ks[R.ks.length-1]).getTime(),t0+864e5),days=(t1-t0)/864e5+1;
+  const bw=Math.max(2,Math.min(16,(W-L-Rr)/days*.7)),top=Math.ceil(Math.max(...rows.map(r=>r.s.tot))/50)*50||50;
+  const X=k=>L+bw/2+(W-L-Rr-bw)*(dObj(k).getTime()-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/top);
+  let g='';for(let v=0;v<=top;v+=50)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6e2ef"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const lab=[R.ks[0],R.ks[R.ks.length-1]];lab.forEach((k,i)=>g+=`<text x="${X(k)}" y="${H-6}" text-anchor="${i?'end':'start'}">${fds(k)}</text>`);
+  for(const r of rows){let y0=0;for(const[v,c]of[[r.s.lev,'#2b2250'],[r.s.nrF,'#7b3fe4'],[r.s.nrC,'#c8a9ff']]){if(!v)continue;g+=`<rect x="${X(r.k)-bw/2}" y="${Y(y0+v)}" width="${bw}" height="${Y(y0)-Y(y0+v)}" fill="${c}"/>`;y0+=v}}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function reportHTML(R){
+  const f=(v,d=1)=>fmtNum(v,d);const c=v=>v==null?'':v<S.set.low?'rlo':v>S.set.high?'rhi':'rok';
+  const tile=(l,v,u='')=>`<div class="rt"><div>${l}</div><b>${v}</b>${u?`<span>${u}</span>`:''}</div>`;
+  const ent=RP.entries?`<h2>Записи по дням</h2>${R.rows.map(r=>`<div class="rday"><h3>${fd(r.k)} · ${WD[dObj(r.k).getDay()]}${r.d.steps!=null?` · шаги ${Number(r.d.steps).toLocaleString('ru-RU')}`:''}${r.d.activity?` · ${esc(r.d.activity)}`:''}</h3><table><thead><tr><th>Время</th><th>Сахар</th><th>Еда</th><th>Угл., г</th><th>ХЕ</th><th>НР еда</th><th>НР корр.</th><th>Левемир</th><th>Комментарий</th></tr></thead><tbody>${r.d.entries.map(e=>`<tr><td>${esc(e.t||'—')}</td><td class="${c(e.bg)}">${e.bg!=null?f(e.bg):''}</td><td class="tx">${esc(e.food)}</td><td>${e.carbs!=null?f(e.carbs,0):''}</td><td>${e.carbs!=null?f(e.carbs/12):''}</td><td>${e.nrFood?f(e.nrFood):''}</td><td>${e.nrCorr?f(e.nrCorr):''}</td><td>${e.levM?f(e.levM)+' утро':''}${e.levE?f(e.levE)+' веч.':''}</td><td class="tx">${esc(e.note)}</td></tr>`).join('')}</tbody></table></div>`).join('')}`:'';
+  return `<div class="rhead"><div><div class="rbrand">Глюкозавр · дневник диабета</div><h1>Отчёт за ${fd(RP.from)} – ${fd(RP.to)}</h1><div class="rsub">${S.set.name?esc(S.set.name)+' · ':''}${R.rows.length} дн. с записями, ${R.bgs.length} замеров сахара · целевой диапазон ${f(S.set.low)}–${f(S.set.high)} ммоль/л · сформирован ${fd(today())}</div></div></div>
+  <h2>Сахар крови</h2><div class="rtiles">${tile('Средний',f(R.st.avg),'ммоль/л')}${tile('Расч. HbA1c',R.st.avg!=null?f(a1c(R.st.avg))+'%':'—','по ADAG')}${tile('SD / CV',`${f(R.sd)} / ${f(R.cv,0)}%`,'вариабельность')}${tile('Мин / макс',`${f(R.st.min)} / ${f(R.st.max)}`,'ммоль/л')}${tile('Гипо',R.lo,`ниже ${f(S.set.low)}`)}</div>
+  <div class="rtir"><div style="width:${R.pl}%;background:#e5484d"></div><div style="width:${R.pi}%;background:#b4f03c"></div><div style="width:${R.ph}%;background:#d6336c"></div></div>
+  <div class="rleg"><span><i style="background:#e5484d"></i>ниже цели ${f(R.pl,0)}%</span><span><i style="background:#b4f03c"></i>в цели ${f(R.pi,0)}%</span><span><i style="background:#d6336c"></i>выше цели ${f(R.ph,0)}%</span></div>
+  <h2>Инсулин и питание, в среднем за сутки</h2><div class="rtiles">${tile('Новорапид на еду',f(R.nrF),'ЕД')}${tile('Новорапид коррекция',f(R.nrC),'ЕД')}${tile('Левемир утро / вечер*',`${f(R.levM)} / ${f(R.levE)}`,'ЕД')}${tile('Суточная доза*',f(R.tot),'ЕД')}${tile('Углеводы',`${f(R.carbs,0)} г`,`${f(R.xe)} ХЕ`)}${tile('Шаги',R.steps!=null?Math.round(R.steps).toLocaleString('ru-RU'):'—','в среднем')}</div>
+  <div class="rnote">* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length}). Новорапид в среднем на день с записями.</div>
+  <div class="rcharts"><div><h3>Сахар по дням: среднее и разброс</h3>${svgDaily(R,700,230)}</div><div><h3>Сахар по времени суток</h3>${svgHour(R,700,230)}<div class="rnote">Точки — все замеры, фиолетовая линия — среднее по 2-часовым интервалам.</div></div>
+  <div><h3>Инсулин по дням</h3>${svgIns(R,700,200)}<div class="rleg"><span><i style="background:#7b3fe4"></i>Новорапид на еду</span><span><i style="background:#c8a9ff"></i>коррекция</span><span><i style="background:#2b2250"></i>Левемир</span></div></div></div>
+  <h2>По дням</h2><table class="rtab"><thead><tr><th>Дата</th><th>Замеров</th><th>Средний</th><th>Мин</th><th>Макс</th><th>Гипо</th><th>НР еда</th><th>НР корр.</th><th>Лев. утро</th><th>Лев. вечер</th><th>Всего</th><th>Угл., г</th><th>ХЕ</th><th>Шаги</th></tr></thead><tbody>
+  ${R.rows.map(r=>`<tr><td>${fd(r.k)}</td><td>${r.s.n}</td><td class="${c(r.s.avg)}">${f(r.s.avg)}</td><td class="${c(r.s.min)}">${f(r.s.min)}</td><td class="${c(r.s.max)}">${f(r.s.max)}</td><td>${r.s.hypo||''}</td><td>${f(r.s.nrF)}</td><td>${f(r.s.nrC)}</td><td>${r.s.levM?f(r.s.levM):'—'}</td><td>${r.s.levE?f(r.s.levE):'—'}</td><td><b>${f(r.s.tot)}</b></td><td>${f(r.s.carbs,0)}</td><td>${f(r.s.xe)}</td><td>${r.d.steps!=null?Number(r.d.steps).toLocaleString('ru-RU'):''}</td></tr>`).join('')}</tbody></table>
+  ${ent}<div class="rnote" style="margin-top:16px">HbA1c рассчитан по формуле ADAG: (средний сахар + 2,59) / 1,59. Это оценка по записям дневника, не лабораторный результат. 1 ХЕ = 12 г углеводов.</div>`;
+}
+function openReport(){
+  if(!rpRead())return;const R=rpData();if(!R.rows.length){toast('За этот период нет записей');return}
+  let el=$('#report');if(!el){el=document.createElement('div');el.id='report';document.body.appendChild(el)}
+  el.innerHTML=`<div class="rtool"><button class="lnk" id="rp-close">Закрыть</button><button class="btn pri" id="rp-print" style="width:auto;margin:0;padding:10px 16px">Поделиться / PDF</button></div><div class="rpage">${reportHTML(R)}</div>`;
+  document.body.classList.add('rp-open');scrollTo(0,0);
+}
+function closeReport(){const el=$('#report');if(el)el.remove();document.body.classList.remove('rp-open')}
+async function reportXLSX(){
+  if(!rpRead())return;const R=rpData();if(!R.rows.length){toast('За этот период нет записей');return}
+  try{await loadXLSX()}catch(e){toast('Не удалось подготовить Excel');return}
+  const r1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
+  const sum=[['Глюкозавр — отчёт для врача'],[S.set.name||''],['Период',`${fd(RP.from)} – ${fd(RP.to)}`],['Дней с записями',R.rows.length],['Замеров сахара',R.bgs.length],['Целевой диапазон, ммоль/л',`${fmtNum(S.set.low)}–${fmtNum(S.set.high)}`],[],
+    ['Сахар крови','',''],['Средний, ммоль/л',r1(R.st.avg)],['Расчётный HbA1c (ADAG), %',R.st.avg!=null?r1(a1c(R.st.avg)):null],['SD, ммоль/л',r1(R.sd)],['CV, %',r1(R.cv)],['Минимум',r1(R.st.min)],['Максимум',r1(R.st.max)],
+    ['Ниже цели, %',r1(R.pl)],['В цели, %',r1(R.pi)],['Выше цели, %',r1(R.ph)],['Гипо (замеров ниже порога)',R.lo],[],
+    ['В среднем за сутки'],['Новорапид на еду, ЕД',r1(R.nrF)],['Новорапид коррекция, ЕД',r1(R.nrC)],['Новорапид всего, ЕД',r1(R.nr)],['Левемир утро, ЕД*',r1(R.levM)],['Левемир вечер, ЕД*',r1(R.levE)],['Суточная доза инсулина, ЕД*',r1(R.tot)],
+    ['Углеводы, г',r1(R.carbs)],['ХЕ',r1(R.xe)],['Шаги',R.steps!=null?Math.round(R.steps):null],[],[`* по дням, где записаны обе дозы Левемира (${R.full.length} из ${R.rows.length})`],['HbA1c — оценка по формуле ADAG, не лабораторный результат. 1 ХЕ = 12 г углеводов.']];
+  const days=[['Дата','Замеров','Средний','Мин','Макс','Гипо','НР на еду','НР коррекция','НР всего','Левемир утро','Левемир вечер','Всего инсулина','Углеводы, г','ХЕ','Шаги','Нагрузка']]
+    .concat(R.rows.map(r=>[fd(r.k),r.s.n,r1(r.s.avg),r.s.min,r.s.max,r.s.hypo,r1(r.s.nrF),r1(r.s.nrC),r1(r.s.nr),r.s.levM||null,r.s.levE||null,r1(r.s.tot),r1(r.s.carbs),r1(r.s.xe),r.d.steps??null,r.d.activity||'']));
+  const ents=[['Дата','Время','Сахар, ммоль/л','Еда','Углеводы, г','ХЕ','Новорапид на еду','Новорапид коррекция','Левемир утро','Левемир вечер','Комментарий']]
+    .concat(R.rows.flatMap(r=>r.d.entries.map(e=>[fd(r.k),e.t||'',e.bg,e.food||'',e.carbs,e.carbs!=null?r1(e.carbs/12):null,e.nrFood,e.nrCorr,e.levM,e.levE,e.note||''])));
+  const wb=XLSX.utils.book_new();
+  const add=(aoa,name,cols)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add(sum,'Сводка',[38,22]);add(days,'По дням',[12,9,9,7,7,6,10,12,9,12,13,14,12,7,9,30]);add(ents,'Записи',[12,7,10,40,11,6,12,14,12,13,50]);
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  saveFile(`glucosaur_otchet_${RP.from}_${RP.to}.xlsx`,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+async function saveFile(name,data,type){
+  if(downloads&&downloads.save){try{await downloads.save({filename:name,data:typeof data==='string'?data:new Blob([data],{type})})}catch(e){if(e&&e.code!=='cancelled'&&e.code!=='declined')toast('Файл не сохранён')}return}
+  const file=new File([data],name,{type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
+
+
 function doBackup(){saveFile(`glucosaur_backup_${today()}.json`,JSON.stringify({app:'glucosaur',version:1,saved:new Date().toISOString(),set:S.set,days:S.days}),'application/json')}
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak');if(!t)return;
+  const t=ev.target.closest('[data-go],[data-today],[data-open],[data-e],[data-act],[data-p],[data-close],#s-save,#exp,#bak,[data-rp],#rp-view,#rp-xlsx,#rp-close,#rp-print');if(!t)return;
   if(t.dataset.go){cur=addDays(cur,+t.dataset.go);render()}
   else if(t.hasAttribute('data-today')){cur=today();render()}
   else if(t.dataset.open){cur=t.dataset.open;view='day';location.hash='day';render();scrollTo(0,0)}
@@ -505,6 +639,11 @@ document.addEventListener('click',ev=>{
   else if(t.id==='s-save'){const lo=num($('#s-low').value),hi=num($('#s-high').value);if(lo&&hi&&lo<hi){S.set={low:lo,high:hi};saveSet();toast('Диапазон сохранён')}else toast('Проверь значения')}
   else if(t.id==='exp')doExport();
   else if(t.id==='bak')doBackup();
+  else if(t.dataset.rp!=null){const n=+t.dataset.rp,ds=sortedDates();RP.to=ds[ds.length-1]||today();RP.from=n?addDays(RP.to,-(n-1)):(ds[0]||RP.to);if(!n)RP.to=ds[ds.length-1]||RP.to;$('#rp-from').value=RP.from;$('#rp-to').value=RP.to}
+  else if(t.id==='rp-view')openReport();
+  else if(t.id==='rp-xlsx')reportXLSX();
+  else if(t.id==='rp-close')closeReport();
+  else if(t.id==='rp-print'){try{window.print()}catch(e){}}
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0])doImport(ev.target.files[0])});
 $('#add').onclick=()=>openEntry(today());
