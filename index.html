@@ -299,16 +299,10 @@ function dayView(){
   }else{
     h+=`<div class="fig" id="dayfig"></div>`;
     h+=`<div class="big3">${[['Средний',st.avg],['Минимум',st.min],['Максимум',st.max]].map(([l,v])=>`<div class="tile"><div class="l">${l}</div><div class="v" style="color:${v==null?'inherit':col(v)}">${fmtNum(v)}<small>ммоль/л</small></div></div>`).join('')}</div>`;
-    h+=`<div class="card"><div class="l muted">Гликированный гемоглобин, примерно</div>
-      <div class="a1c"><span class="v tile" style="background:none;padding:0"><span class="v">${a==null?'—':fmtNum(a)+'%'}</span></span><span class="muted">≈ сахар ${fmtNum(st.avg)} ммоль/л, по средней за день</span></div>
-      ${g90?`<div class="row tot"><span>За 90 дней (${g90.n} замеров)</span><b>${fmtNum(a1c(g90.avg))}% · ${fmtNum(g90.avg)} ммоль/л</b></div>`:''}</div>`;
-    h+=`<div class="grid2"><div class="tile"><div class="l">Новорапид</div><div class="v">${fmtNum(st.nr)}<small>ЕД</small></div>
-      <div class="row"><span>на еду</span><b>${fmtNum(st.nrF)}</b></div><div class="row"><span>коррекция</span><b>${fmtNum(st.nrC)}</b></div></div>
-      <div class="tile"><div class="l">Левемир</div><div class="v">${fmtNum(st.lev)}<small>ЕД</small></div>
-      <div class="row"><span>утро</span><b>${st.levM?fmtNum(st.levM):'—'}</b></div><div class="row"><span>вечер</span><b>${st.levE?fmtNum(st.levE):'—'}</b></div></div></div>`;
-    h+=`<div class="card"><div class="row" style="font-size:17px"><span style="color:var(--ink);font-weight:700">Всего инсулина за сутки</span><b style="font-size:20px">${fmtNum(st.tot)} ЕД</b></div>
-      <div class="row"><span>Углеводы</span><b>${fmtNum(st.carbs,0)} г · ${fmtNum(st.xe)} ХЕ</b></div>
-      <div class="row"><span>Гипо (ниже ${fmtNum(S.set.low)})</span><b style="color:${st.hypo?'var(--lo)':'inherit'}">${st.hypo}</b></div></div>`;
+    h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-weight:700;font-size:17px">Гликированный гемоглобин</span><b style="font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap">${g90?fmtNum(a1c(g90.avg))+'%':'—'}</b></div>`;
+    h+=`<div class="grid2"><div class="tile"><div class="l">Новорапид</div><div class="v">${fmtNum(st.nr)}<small>ЕД</small></div></div>
+      <div class="tile"><div class="l">Левемир</div><div class="v">${fmtNum(st.lev)}<small>ЕД</small></div></div></div>`;
+    h+=`<div class="card"><div class="row" style="font-size:17px;align-items:baseline"><span style="color:var(--ink);font-weight:700">Всего инсулина за сутки</span><b style="font-size:24px">${fmtNum(st.tot)} ЕД</b></div></div>`;
   }
   h+=`<div class="card" data-act style="cursor:pointer"><div class="row"><span style="color:var(--ink);font-weight:700">Шаги и нагрузка</span><b style="color:var(--pu)">${day.steps!=null?Number(day.steps).toLocaleString('ru-RU'):'Добавить'}</b></div>${day.activity?`<div class="note">${esc(day.activity)}</div>`:''}</div>`;
   if(entries.length){
