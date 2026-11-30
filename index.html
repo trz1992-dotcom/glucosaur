@@ -25,7 +25,7 @@
 --bg:light-dark(#ffffff,#100c18);--sf:light-dark(#f6f4fa,#1b1626);--sf2:light-dark(#ece8f5,#262035);
 --ink:light-dark(#1c1530,#f1edf8);--mu:light-dark(#6b6480,#a49cb8);--ln:light-dark(#e6e2ef,#2e2740);
 --pu:light-dark(#7b3fe4,#a983ff);--pus:light-dark(#efe7fd,#2b1f47);
---gr:#b4f03c;--grt:light-dark(#86c414,#b4f03c);--grs:light-dark(#eefbd8,#26381a);--lime:#b4f03c;
+--gr:#b4f03c;--dino:light-dark(#5cb514,#b4f03c);--grt:light-dark(#86c414,#b4f03c);--grs:light-dark(#eefbd8,#26381a);--lime:#b4f03c;
 --lo:light-dark(#e5484d,#ff7b7f);--los:light-dark(#fde4e4,#3d1a1c);
 --hi:light-dark(#d6336c,#ff6f9f);--his:light-dark(#fde3ec,#3d1726);
 --nr:light-dark(#7b3fe4,#a983ff);--cor:light-dark(#c8a9ff,#6c4bb3);--lev:light-dark(#2b2250,#e3d8ff)}
@@ -323,7 +323,7 @@ function dayView(){
 }
 
 
-const DINO_OK=`<svg class="okdino" viewBox="120 230 820 650" aria-hidden="true"><path d="M150 700 C 210 690 280 640 330 600 C 340 520 420 470 520 470 C 600 470 640 500 660 540 L 660 380 C 660 300 720 250 800 250 C 880 250 920 300 920 360 C 920 420 880 450 820 450 L 760 450 L 760 640 C 760 700 730 740 690 760 L 700 860 L 630 860 L 615 775 L 500 775 L 490 860 L 420 860 L 420 760 C 380 745 360 720 345 690 C 290 720 220 730 150 700 Z" fill="var(--gr)"/><path d="M395 520 L430 430 L465 490 L510 395 L555 480 L600 425 L640 520 Z" fill="var(--gr)" stroke="var(--gr)" stroke-width="18" stroke-linejoin="round"/><circle cx="830" cy="330" r="26" fill="#2b1a55"/><circle cx="838" cy="322" r="9" fill="#fff"/><path d="M845 395 Q 880 420 905 385" stroke="#2b1a55" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
+const DINO_OK=`<svg class="okdino" viewBox="120 230 820 650" aria-hidden="true"><path d="M150 700 C 210 690 280 640 330 600 C 340 520 420 470 520 470 C 600 470 640 500 660 540 L 660 380 C 660 300 720 250 800 250 C 880 250 920 300 920 360 C 920 420 880 450 820 450 L 760 450 L 760 640 C 760 700 730 740 690 760 L 700 860 L 630 860 L 615 775 L 500 775 L 490 860 L 420 860 L 420 760 C 380 745 360 720 345 690 C 290 720 220 730 150 700 Z" fill="var(--dino)"/><path d="M395 520 L430 430 L465 490 L510 395 L555 480 L600 425 L640 520 Z" fill="var(--dino)" stroke="var(--dino)" stroke-width="18" stroke-linejoin="round"/><circle cx="830" cy="330" r="26" fill="#2b1a55"/><circle cx="838" cy="322" r="9" fill="#fff"/><path d="M845 395 Q 880 420 905 385" stroke="#2b1a55" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
 function sugarTiles(entries,per='за день'){
   const bgs=entries.map(e=>e.bg).filter(v=>v!=null);const st=stats(entries);
   const ok=bgs.filter(v=>v>=S.set.low&&v<=S.set.high).length,n=bgs.length,hypo=bgs.filter(v=>v<S.set.low).length;
@@ -447,7 +447,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301351. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301355. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
