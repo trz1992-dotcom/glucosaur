@@ -386,7 +386,7 @@ function statsView(){
   if(!bgs.length)return h+`<div class="card empty"><b>Нет замеров за этот период</b>Выбери период побольше.</div>`;
   h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-weight:700;font-size:17px">Гликированный гемоглобин</span><b style="font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap">${fmtNum(a1c(st.avg))}%</b></div>`;
   h+=`<h2>Сахар по дням</h2><div class="leg muted"><span><i style="background:var(--gr)"></i>среднее за день</span></div><div class="fig" id="trend" style="height:200px"></div>`;
-  h+=`<h2>Инсулин по дням</h2><div class="leg muted"><span><i style="background:var(--nr)"></i>Новорапид на еду</span><span><i style="background:var(--cor)"></i>коррекция</span><span><i style="background:var(--lev)"></i>Левемир</span></div><div class="fig" id="ins" style="height:200px"></div>`;
+  h+=`<h2>Инсулин по дням</h2><div class="leg muted"><span>всего за сутки, ЕД</span></div><div class="fig" id="ins" style="height:200px"></div>`;
   h+=sugarTiles(all,'за период');
   const aNr=st.nr/n,aLev=avgPos('lev');
   h+=`<div class="card"><div style="font-weight:700">В среднем за день</div>
@@ -428,7 +428,7 @@ function drawIns(){
     for(let v=0;v<=top;v+=50)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)" stroke-dasharray="${v?'2 4':''}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
     const labs=[ks[0],ks[Math.floor(ks.length/2)],ks[ks.length-1]].filter((v,i,a)=>a.indexOf(v)===i).filter((k,i,a)=>i!==1||a.length<3||(X(k)-X(a[0])>70&&X(a[2])-X(k)>70));
     labs.forEach((k,i)=>{const d=dObj(k);g+=`<text x="${X(k)}" y="${H-4}" text-anchor="${labs.length>1&&i===0?'start':i===labs.length-1&&labs.length>1?'end':'middle'}">${d.getDate()} ${MONS[d.getMonth()]}</text>`});
-    for(const o of sts){let y0=0;for(const [v,c] of [[o.s.lev,'var(--lev)'],[o.s.nrF,'var(--nr)'],[o.s.nrC,'var(--cor)']]){if(!v)continue;g+=`<rect x="${X(o.k)-bw/2}" y="${Y(y0+v)}" width="${bw}" height="${Y(y0)-Y(y0+v)}" fill="${c}"><title>${o.k}: ${fmtNum(v)} ЕД</title></rect>`;y0+=v}}
+    for(const o of sts)g+=`<rect x="${X(o.k)-bw/2}" y="${Y(o.s.tot)}" width="${bw}" height="${Y(0)-Y(o.s.tot)}" rx="${Math.min(3,bw/2)}" fill="var(--nr)"><title>${o.k}: ${fmtNum(o.s.tot)} ЕД</title></rect>`;
     s.innerHTML=`<svg role="img" aria-label="Инсулин по дням">${g}</svg>`;
   };
   draw();new ResizeObserver(draw).observe(s);
@@ -448,7 +448,7 @@ function moreView(){
     <button class="btn" id="bak">Сохранить резервную копию</button><button class="btn" id="exp">Выгрузить таблицу (CSV)</button><div class="hint">Дневник хранится только в телефоне. Раз в неделю сохраняй резервную копию в «Файлы» или iCloud: из неё всё восстановится на новом телефоне.</div>
     <div id="impres"></div></div>
   <div class="card"><div style="font-weight:700">На экран «Домой»</div><div class="muted">Открой страницу в Safari, нажми «Поделиться» → «На экран „Домой“». Глюкозавр откроется как приложение.</div></div>
-  <p class="muted" style="margin-top:16px">Версия 2611301357. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
+  <p class="muted" style="margin-top:16px">Версия 2611301606. 1 ХЕ = 12 г углеводов. HbA1c ≈ (средний сахар + 2,59) / 1,59 — оценка по формуле ADAG, не замена лабораторному анализу.</p>`;
 }
 
 /* ---------- sheets ---------- */
@@ -606,7 +606,7 @@ function coefCard(){
   <div class="ctiles"><label class="ctile"><span>Утро</span><input id="co-am" inputmode="decimal" placeholder="—" value="${v(c.am)}"></label><label class="ctile"><span>Вечер</span><input id="co-pm" inputmode="decimal" placeholder="—" value="${v(c.pm)}"></label></div></div>
   <div class="cblk l"><h4>На сахар</h4><div class="cs">ЕД, чтобы снизить сахар на 1 ммоль/л</div>
   <div class="ctiles" style="grid-template-columns:1fr"><label class="ctile"><span>ЕД на 1 ммоль/л</span><input id="co-mm" inputmode="decimal" placeholder="—" value="${v(c.mm)}"></label></div></div>
-  ${dl?`<div class="cdline">По дневнику, ЕД на 1 ХЕ: ${dl}</div>`:''}</div>`;
+  <div class="cdline">Сохраняется само. В отчёте для врача тоже видно.</div></div>`;
 }
 function coefHint(){}
 let vSteps=null;
@@ -630,7 +630,7 @@ function reportCard(){
   rpDefaults();
   return `<div class="card" id="rp"><div style="font-weight:700">Отчёт для врача</div><div class="muted">Сводка, графики и таблица по дням за выбранный период.</div>
   <div class="fg" style="margin-top:8px"><label class="f"><span>С</span><input type="date" id="rp-from" value="${esc(RP.from)}"></label><label class="f"><span>По</span><input type="date" id="rp-to" value="${esc(RP.to)}"></label></div>
-  <div class="tags">${[[14,'14 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']].map(([n,l])=>`<button type="button" data-rp="${n}">${l}</button>`).join('')}</div>
+  <div class="tags">${[[7,'7 дней'],[14,'14 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']].map(([n,l])=>`<button type="button" data-rp="${n}">${l}</button>`).join('')}</div>
   <label class="f" style="margin-top:8px"><span>Имя в отчёте (необязательно)</span><input id="rp-name" value="${esc(S.set.name||'')}" placeholder="Например: имя и фамилия"></label>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" id="rp-ent" ${RP.entries?'checked':''} style="width:20px;height:20px">Добавить все записи по дням</label>
   <button class="btn pri" id="rp-view">Открыть наглядный отчёт</button><button class="btn" id="rp-xlsx">Скачать Excel</button>
