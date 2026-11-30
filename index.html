@@ -57,6 +57,9 @@ h1{font-size:34px;line-height:1.05;letter-spacing:-.025em;margin:8px 0 2px;font-
 .tile .v{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tile .v small{font-size:13px;font-weight:500;color:var(--mu);margin-left:2px}
 .big3 .tile .v small{display:block;margin:0;line-height:1.2}
+.okbar{height:6px;border-radius:3px;background:var(--sf2);margin-top:8px;overflow:hidden}.okbar i{display:block;height:100%;background:var(--lime);border-radius:3px}
+.okwrap{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.okwrap small{font-size:13px;font-weight:600;color:var(--gr)}
+.okdino{width:52px;height:42px;margin-top:2px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .a1c{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .a1c .v{font-size:40px}
@@ -298,7 +301,7 @@ function dayView(){
     h+=`<div class="card empty"><b>Записей пока нет</b>Нажми «+», чтобы добавить сахар, еду или инсулин.${last?`<div style="margin-top:12px"><button class="chip" data-open="${esc(last)}">Открыть ${fmtLong(last)}</button></div>`:''}</div>`;
   }else{
     h+=`<div class="fig" id="dayfig"></div>`;
-    h+=`<div class="big3">${[['Средний',st.avg],['Минимум',st.min],['Максимум',st.max]].map(([l,v])=>`<div class="tile"><div class="l">${l}</div><div class="v" style="color:${v==null?'inherit':col(v)}">${fmtNum(v)}<small>ммоль/л</small></div></div>`).join('')}</div>`;
+    h+=sugarTiles(day.entries);
     h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-weight:700;font-size:17px">Гликированный гемоглобин</span><b style="font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap">${g90?fmtNum(a1c(g90.avg))+'%':'—'}</b></div>`;
     h+=`<div class="grid2"><div class="tile"><div class="l">Новорапид</div><div class="v">${fmtNum(st.nr)}<small>ЕД</small></div></div>
       <div class="tile"><div class="l">Левемир</div><div class="v">${fmtNum(st.lev)}<small>ЕД</small></div></div></div>`;
@@ -319,6 +322,16 @@ function dayView(){
   return h;
 }
 
+
+const DINO_OK=`<svg class="okdino" viewBox="120 230 820 650" aria-hidden="true"><path d="M150 700 C 210 690 280 640 330 600 C 340 520 420 470 520 470 C 600 470 640 500 660 540 L 660 380 C 660 300 720 250 800 250 C 880 250 920 300 920 360 C 920 420 880 450 820 450 L 760 450 L 760 640 C 760 700 730 740 690 760 L 700 860 L 630 860 L 615 775 L 500 775 L 490 860 L 420 860 L 420 760 C 380 745 360 720 345 690 C 290 720 220 730 150 700 Z" fill="var(--gr)"/><path d="M395 520 L430 430 L465 490 L510 395 L555 480 L600 425 L640 520 Z" fill="var(--gr)" stroke="var(--gr)" stroke-width="18" stroke-linejoin="round"/><circle cx="830" cy="330" r="26" fill="#2b1a55"/><circle cx="838" cy="322" r="9" fill="#fff"/><path d="M845 395 Q 880 420 905 385" stroke="#2b1a55" stroke-width="14" fill="none" stroke-linecap="round"/></svg>`;
+function sugarTiles(entries,per='за день'){
+  const bgs=entries.map(e=>e.bg).filter(v=>v!=null);const st=stats(entries);
+  const ok=bgs.filter(v=>v>=S.set.low&&v<=S.set.high).length,n=bgs.length,hypo=bgs.filter(v=>v<S.set.low).length;
+  const pct=n?ok/n*100:0;
+  return `<div class="big3"><div class="tile"><div class="l">Средний</div><div class="v" style="color:${st.avg==null?'inherit':col(st.avg)}">${fmtNum(st.avg)}<small>ммоль/л</small></div></div>
+  <div class="tile"><div class="l">В норме</div><div class="v">${ok}<small>из ${n} замер${n%10===1&&n%100!==11?'а':'ов'}</small></div><div class="okbar"><i style="width:${pct}%"></i></div></div>
+  <div class="tile"><div class="l">Гипо</div>${n&&!hypo?`<div class="okwrap">${DINO_OK}<small>Без гипо</small></div>`:`<div class="v">${hypo}<small>${n?per:''}</small></div>`}</div></div>`;
+}
 function window90(){
   const from=addDays(today(),-89);let bgs=[];
   for(const d of Object.values(S.days))if(d.date>=from&&d.date<=today())for(const e of d.entries)if(e.bg!=null)bgs.push(e.bg);
@@ -378,7 +391,7 @@ function statsView(){
   h+=`<div class="card"><div class="row" style="font-weight:700;color:var(--ink)"><span style="color:var(--ink)">Время в диапазоне ${fmtNum(S.set.low)}–${fmtNum(S.set.high)}</span><b style="color:var(--gr)">${fmtNum(pi,0)}%</b></div>
     <div class="tir"><div style="width:${pl}%;background:var(--lo)"></div><div style="width:${pi}%;background:var(--gr)"></div><div style="width:${ph}%;background:var(--hi)"></div></div>
     <div class="leg"><span><i style="background:var(--lo)"></i>ниже ${fmtNum(pl,0)}% (${st.hypo})</span><span><i style="background:var(--gr)"></i>в цели ${fmtNum(pi,0)}%</span><span><i style="background:var(--hi)"></i>выше ${fmtNum(ph,0)}%</span></div></div>`;
-  h+=`<div class="big3"><div class="tile"><div class="l">Средний</div><div class="v">${fmtNum(st.avg)}</div></div><div class="tile"><div class="l">Минимум</div><div class="v" style="color:${col(st.min)}">${fmtNum(st.min)}</div></div><div class="tile"><div class="l">Максимум</div><div class="v" style="color:${col(st.max)}">${fmtNum(st.max)}</div></div></div>`;
+  h+=sugarTiles(all,'за период');
   h+=`<div class="card"><div style="font-weight:700">В среднем за день</div>
     <div class="row"><span>Новорапид на еду</span><b>${fmtNum(st.nrF/n)} ЕД</b></div><div class="row"><span>Новорапид на коррекцию</span><b>${fmtNum(st.nrC/n)} ЕД</b></div>
     <div class="row"><span>Левемир утро / вечер</span><b>${fmtNum(avgPos('levM'))} / ${fmtNum(avgPos('levE'))} ЕД</b></div>
